@@ -158,7 +158,6 @@ struct GardenView: View {
                 .clipShape(
                     RoundedRectangle(cornerRadius: 22)
                 )
-                .clipShape(RoundedRectangle(cornerRadius: 22))
                 .bubblePopIn()
 
                 // MARK: - Three Trees
@@ -176,13 +175,12 @@ struct GardenView: View {
 
                             VStack(spacing: 10) {
 
-                                Image(
-                                    systemName: treeIcon(for: index)
+                                TreeView(
+                                    kind: treeKind(for: index),
+                                    stage: treeStage(for: index),
+                                    width: 80
                                 )
-                                .font(.system(size: 48))
-                                .foregroundStyle(
-                                    treeColor(for: index)
-                                )
+                                .growthPop(trigger: treeStage(for: index))
                                 .treeSway(delay: Double(index) * 1.6)
 
                                 Text(treeName(for: index))
@@ -194,7 +192,7 @@ struct GardenView: View {
                                         treeColor(for: index)
                                     )
 
-                                Text("Sprout")
+                                Text(treeStageName(for: index))
                                     .font(.caption2)
                                     .foregroundStyle(.gray)
 
@@ -210,7 +208,7 @@ struct GardenView: View {
                                 .foregroundStyle(.gray)
                             }
                             .frame(maxWidth: .infinity)
-                            .frame(height: 190)
+                            .frame(height: 230)
                             .padding(.horizontal, 8)
                             .background(
                                 treeBackground(for: index)
@@ -263,21 +261,30 @@ struct GardenView: View {
         }
     }
 
-    private func treeIcon(for index: Int) -> String {
-
-        switch index {
-
-        case 0:
-            return "tree.fill"
-
-        case 1:
-            return "leaf.fill"
-
-        default:
-            return "leaf.circle.fill"
-        }
+    private func treeKind(for index: Int) -> TreeKind {
+        TreeKind.allCases[min(max(index, 0), 2)]
     }
 
+    /// Growth from the tree's points, using the rules in Logic/GrowthLogic.swift.
+    private func treeGrowth(for index: Int) -> TreeGrowth {
+        TreeGrowth(
+            tree: treeKind(for: index),
+            learningPoints: treePoints(for: index),
+            practicePoints: 0,
+            reflectionPoints: 0
+        )
+    }
+
+    /// 0 Seed, 1 Sprout, 2 Sapling, 3 Blooming – picks the tree image.
+    private func treeStage(for index: Int) -> Int {
+        treeGrowth(for: index).stage.rawValue
+    }
+
+    private func treeStageName(for index: Int) -> String {
+        treeGrowth(for: index).stage.name
+    }
+
+    // Placeholder points until the screens use AppState
     private func treePoints(for index: Int) -> Int {
 
         switch index {
@@ -293,9 +300,9 @@ struct GardenView: View {
         }
     }
 
+    /// Progress towards the next stage (full when blooming).
     private func treeProgress(for index: Int) -> Double {
-
-        Double(treePoints(for: index)) / 100.0
+        treeGrowth(for: index).progressToNextStage
     }
 
     private func treeColor(for index: Int) -> Color {
