@@ -1,0 +1,23 @@
+{
+  "images": [
+    {
+      "filename": "mood-okay.png",
+      "idiom": "universal",
+      "scale": "1x"
+    },
+    {
+      "filename": "mood-okay@2x.png",
+      "idiom": "universal",
+      "scale": "2x"
+    },
+    {
+      "filename": "mood-okay@3x.png",
+      "idiom": "universal",
+      "scale": "3x"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}
