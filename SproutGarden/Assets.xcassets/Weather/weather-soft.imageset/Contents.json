@@ -1,0 +1,23 @@
+{
+  "images": [
+    {
+      "filename": "weather-soft.png",
+      "idiom": "universal",
+      "scale": "1x"
+    },
+    {
+      "filename": "weather-soft@2x.png",
+      "idiom": "universal",
+      "scale": "2x"
+    },
+    {
+      "filename": "weather-soft@3x.png",
+      "idiom": "universal",
+      "scale": "3x"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}
