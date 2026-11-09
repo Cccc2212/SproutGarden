@@ -32,6 +32,7 @@ private struct SproutChallenge: Identifiable, Codable {
 }
 
 // MARK: - Main Challenges View
+// Empty state, "Your challenges" list, folded "Need ideas?" and Guides
 
 struct ChallengesView: View {
 

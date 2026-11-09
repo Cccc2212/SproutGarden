@@ -147,6 +147,7 @@ struct GardenView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(forestGreen)
+                    .checkInPulse()
                 }
                 .padding(16)
                 .frame(
@@ -157,6 +158,8 @@ struct GardenView: View {
                 .clipShape(
                     RoundedRectangle(cornerRadius: 22)
                 )
+                .clipShape(RoundedRectangle(cornerRadius: 22))
+                .bubblePopIn()
 
                 // MARK: - Three Trees
 
@@ -165,6 +168,12 @@ struct GardenView: View {
                     ForEach(0..<3, id: \.self) { index in
 
                         Button {
+                            // Temporary tree illustration
+                            
+                            Image(systemName: "leaf.fill")
+                                .font(.system(size: 56))
+                                .foregroundStyle(Color.green)
+                                .treeSway(delay: Double(index) * 1.6)
 
                             selectedTree = GardenTreeSelection(
                                 index: index
@@ -225,6 +234,16 @@ struct GardenView: View {
                 Text("Tap a tree to see how it's growing 🌱")
                     .font(.system(size: 12))
                     .foregroundStyle(.gray)
+                Spacer(minLength: 8)
+
+                // MARK: - Sprout on the Stump
+                Text("🌱")
+                    .font(.system(size: 52))
+                    .sproutBob()
+                    
+                Text("Your little Sprout is growing!")
+                    .font(.system(size: 13))
+                    .foregroundStyle(forestGreen)
 
                 Spacer(minLength: 12)
             }
