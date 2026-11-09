@@ -109,6 +109,7 @@ struct GardenView: View {
                             Image(systemName: "leaf.fill")
                                 .font(.system(size: 56))
                                 .foregroundStyle(Color.green)
+                                .treeSway(delay: Double(index) * 1.6)
 
                             Text(String(describing: tree).capitalized)
                                 .font(.system(
@@ -149,6 +150,7 @@ struct GardenView: View {
                 // MARK: - Sprout on the Stump
                 Text("🌱")
                     .font(.system(size: 52))
+                    .sproutBob()
                     
                 Text("Your little Sprout is growing!")
                     .font(.system(size: 13))
