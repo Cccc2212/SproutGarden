@@ -1,7 +1,7 @@
 import Foundation
 
 
-struct Completion: Identifiable {
+struct Completion: Identifiable, Codable {
 	var id: UUID = UUID()
 	var challengeId: UUID
 	var userId: UUID

@@ -1,7 +1,7 @@
 import Foundation
 
 
-struct CheckIn: Identifiable {
+struct CheckIn: Identifiable, Codable {
 	var id: UUID = UUID()
 	var userId: UUID
 	var date: Date

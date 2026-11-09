@@ -1,6 +1,6 @@
 import Foundation
 
-struct Reflection: Identifiable {
+struct Reflection: Identifiable, Codable {
 	var id: UUID = UUID()
 	var challengeId: UUID?
 	var userId: UUID

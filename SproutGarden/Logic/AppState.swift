@@ -1,0 +1,158 @@
+import Foundation
+import Observation
+
+/// The one shared object every screen reads from.
+/// It holds the saved AppData and saves after every change.
+///
+/// Set up once in SproutGardenApp:  .environment(appState)
+/// Use in a view:                   @Environment(AppState.self) private var appState
+@Observable
+final class AppState {
+
+    private(set) var data: AppData
+
+    init() {
+        data = Storage.load() ?? AppData.newUser()
+    }
+
+    /// For previews: starts empty and doesn't touch saved data.
+    init(preview: Bool) {
+        data = AppData.newUser()
+        isPreview = preview
+    }
+
+    @ObservationIgnored private var isPreview = false
+
+    private func update(_ change: (inout AppData) -> Void) {
+        change(&data)
+        if !isPreview { Storage.save(data) }
+    }
+
+    // MARK: - Profile
+
+    var user: User { data.user }
+
+    func updateProfile(name: String, buddy: BuddyKind, colour: String) {
+        let cleaned = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        update {
+            $0.user.name = cleaned.isEmpty ? "Sprout" : cleaned
+            $0.user.buddyKind = buddy
+            $0.user.colour = colour
+        }
+    }
+
+    var moodWeatherOn: Bool { data.moodWeatherOn }
+
+    func setMoodWeather(_ on: Bool) {
+        update { $0.moodWeatherOn = on }
+    }
+
+    /// Clears everything and starts a new user.
+    func resetAll() {
+        if !isPreview { Storage.reset() }
+        data = AppData.newUser()
+    }
+
+    // MARK: - Check-ins
+
+    var todaysCheckIn: CheckIn? { CheckInLogic.checkIn(on: Date(), in: data) }
+    var todaysWeather: Weather { WeatherLogic.todaysWeather(in: data) }
+
+    @discardableResult
+    func checkIn(mood: Mood, factors: [Factor]) -> CheckIn {
+        var saved: CheckIn?
+        update { saved = CheckInLogic.save(mood: mood, factors: factors, in: &$0) }
+        return saved!
+    }
+
+    func suggestion(for checkIn: CheckIn) -> Suggestion? {
+        SuggestionLogic.suggestion(for: checkIn, in: data)
+    }
+
+    func checkIns(inMonthOf date: Date) -> [CheckIn] {
+        CheckInLogic.checkIns(inMonthOf: date, in: data)
+    }
+
+    // MARK: - Challenges
+
+    var challenges: [Challenge] { ChallengeLogic.all(in: data) }
+
+    func challenges(for tree: TreeKind) -> [Challenge] {
+        ChallengeLogic.challenges(for: tree, in: data)
+    }
+
+    @discardableResult
+    func createChallenge(title: String, tree: TreeKind, level: Level = .easy, minutes: Int, why: String = "A small step for your wellbeing.", steps: [String] = []) -> Challenge {
+        var created: Challenge?
+        update { created = ChallengeLogic.create(title: title, tree: tree, level: level, minutes: minutes, why: why, steps: steps, in: &$0) }
+        return created!
+    }
+
+    func removeChallenge(_ challenge: Challenge) {
+        update { ChallengeLogic.remove(id: challenge.id, in: &$0) }
+    }
+
+    /// Returns the growth points earned (0 if it was already done today).
+    @discardableResult
+    func complete(_ challenge: Challenge, manual: Bool = false) -> Int {
+        var points = 0
+        update { points = ChallengeLogic.complete(id: challenge.id, manual: manual, in: &$0) }
+        return points
+    }
+
+    func isDoneToday(_ challenge: Challenge) -> Bool {
+        ChallengeLogic.isDone(id: challenge.id, in: data)
+    }
+
+    // MARK: - Reflections
+
+    @discardableResult
+    func reflect(on challenge: Challenge?, feel: Feel, helped: Helped, again: Again, note: String = "") -> Reflection {
+        var saved: Reflection?
+        update { saved = ReflectionLogic.save(challengeId: challenge?.id, feel: feel, helped: helped, again: again, note: note, in: &$0) }
+        return saved!
+    }
+
+    func recentReflections(limit: Int? = nil) -> [Reflection] {
+        ReflectionLogic.recent(in: data, limit: limit)
+    }
+
+    // MARK: - Habits
+
+    func setHabit(for challenge: Challenge, plan: HabitPlan, days: [String] = []) {
+        update { HabitLogic.set(challengeId: challenge.id, plan: plan, days: days, in: &$0) }
+    }
+
+    func habit(for challenge: Challenge) -> Habit? {
+        HabitLogic.habit(for: challenge.id, in: data)
+    }
+
+    var habitsDueToday: [Habit] { HabitLogic.dueToday(in: data) }
+
+    // MARK: - Guides and growth
+
+    @discardableResult
+    func markGuideRead(_ guide: Guide) -> Int {
+        var points = 0
+        update { points = GrowthLogic.markGuideRead(guide.id, in: &$0) }
+        return points
+    }
+
+    func hasRead(_ guide: Guide) -> Bool {
+        GrowthLogic.hasRead(guide.id, in: data)
+    }
+
+    func growth(for tree: TreeKind) -> TreeGrowth {
+        GrowthLogic.growth(for: tree, in: data)
+    }
+
+    /// Stage number 0...3 for TreeView and .growthPop(trigger:).
+    func stage(for tree: TreeKind) -> Int {
+        growth(for: tree).stage.rawValue
+    }
+
+    // MARK: - Insights
+
+    var weekStrip: [DayMood] { InsightsLogic.weekStrip(in: data) }
+    var weeklySummary: String { InsightsLogic.summary(in: data) }
+}

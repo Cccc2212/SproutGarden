@@ -1,7 +1,7 @@
 import Foundation
 
 
-struct Habit: Identifiable {
+struct Habit: Identifiable, Codable {
 	var id: UUID = UUID()
 	var challengeId: UUID
 	var userId: UUID

@@ -1,7 +1,7 @@
 import Foundation
 
 
-struct Challenge: Identifiable {
+struct Challenge: Identifiable, Codable {
 	var id: UUID = UUID()
 	var userId: UUID?   // nil = built-in
 	var tree: TreeKind
