@@ -86,11 +86,13 @@ struct GardenView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(forestGreen)
+                    .checkInPulse()
                 }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.white)
                 .clipShape(RoundedRectangle(cornerRadius: 22))
+                .bubblePopIn()
 
                 // MARK: - Three Wellbeing Trees
                 HStack(spacing: 10) {
@@ -147,7 +149,7 @@ struct GardenView: View {
                 // MARK: - Sprout on the Stump
                 Text("🌱")
                     .font(.system(size: 52))
-
+                    
                 Text("Your little Sprout is growing!")
                     .font(.system(size: 13))
                     .foregroundStyle(forestGreen)
