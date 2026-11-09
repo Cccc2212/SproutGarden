@@ -16,6 +16,7 @@ enum Factor: CaseIterable {
 	case study, deadlines, workShifts, sleep, friends, health, money, somethingElse
 }
 
+// How you felt after a challenge (Reflection)
 enum Feel: CaseIterable {
 	case calm, happy, energised, okay, tired, notSure
 }
@@ -26,4 +27,14 @@ enum Helped: CaseIterable {
 
 enum Again: CaseIterable {
 	case yes, maybe, no
+}
+
+// Challenge difficulty (Easy, Medium, Bigger step)
+enum Level: CaseIterable {
+	case easy, medium, biggerStep
+}
+
+// Habit options on the Done screen
+enum HabitPlan: CaseIterable {
+	case tomorrow, twice, custom, none
 }

@@ -1,6 +1,7 @@
 
 import SwiftUI
 
+// Empty state, "Your challenges" list, folded "Need ideas?" and Guides
 
 struct ChallengesView: View {
 	var body: some View {
