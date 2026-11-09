@@ -1,58 +1,115 @@
 
 import SwiftUI
 
-// Garden Home - First Tab
+// MARK: - Garden Home
+
 struct GardenView: View {
 
-    @State var showCheckIn: Bool = false
+    @State private var showCheckIn = false
+    @State private var showProfile = false
+    @State private var showNotifications = false
+    @State private var selectedTree: GardenTreeSelection?
 
-    // Sprout colour palette
+    // MARK: - Colours
+
     private let forestGreen = Color(
-        red: 88/255,
-        green: 123/255,
-        blue: 61/255
+        red: 88.0 / 255,
+        green: 123.0 / 255,
+        blue: 61.0 / 255
     )
 
     private let warmCream = Color(
-        red: 247/255,
-        green: 243/255,
-        blue: 233/255
+        red: 247.0 / 255,
+        green: 243.0 / 255,
+        blue: 233.0 / 255
     )
+
+    // MARK: - Main View
 
     var body: some View {
 
         ZStack {
 
-            // Background - Warm Cream
-            warmCream
-                .ignoresSafeArea()
+            warmCream.ignoresSafeArea()
+
+            gardenContent
+        }
+
+        // MARK: - Open Check-in
+
+        .sheet(isPresented: $showCheckIn) {
+            CheckInView()
+        }
+
+        // MARK: - Open Profile
+
+        .sheet(isPresented: $showProfile) {
+            CustomiseView()
+        }
+
+        // MARK: - Open Notifications
+
+        .sheet(isPresented: $showNotifications) {
+            NotificationsView()
+        }
+
+        // MARK: - Open Tree Detail
+
+        .sheet(item: $selectedTree) { selection in
+            NavigationStack {
+                TreeDetailView(treeIndex: selection.index)
+            }
+        }
+    }
+
+    // MARK: - Garden Content
+
+    private var gardenContent: some View {
+
+        ScrollView {
 
             VStack(spacing: 16) {
 
                 // MARK: - Top Bar
+
                 HStack {
 
-                    // Profile Picture
-                    Image(systemName: "person.crop.circle.fill")
-                        .font(.system(size: 28))
-                        .foregroundStyle(forestGreen)
-                        .frame(width: 48, height: 48)
-                        .background(Color.white)
-                        .clipShape(Circle())
+                    // Profile Button
+
+                    Button {
+                        showProfile = true
+                    } label: {
+
+                        Image(systemName: "person.crop.circle.fill")
+                            .font(.system(size: 28))
+                            .foregroundStyle(forestGreen)
+                            .frame(width: 48, height: 48)
+                            .background(Color.white)
+                            .clipShape(Circle())
+                    }
+                    .buttonStyle(.plain)
 
                     Spacer()
 
-                    // Notification Bell
-                    Image(systemName: "bell.fill")
-                        .font(.system(size: 22))
-                        .foregroundStyle(forestGreen)
-                        .frame(width: 48, height: 48)
-                        .background(Color.white)
-                        .clipShape(Circle())
+                    // Notifications Button
+
+                    Button {
+                        showNotifications = true
+                    } label: {
+
+                        Image(systemName: "bell.fill")
+                            .font(.system(size: 22))
+                            .foregroundStyle(forestGreen)
+                            .frame(width: 48, height: 48)
+                            .background(Color.white)
+                            .clipShape(Circle())
+                    }
+                    .buttonStyle(.plain)
                 }
                 .padding(.top, 8)
 
                 // MARK: - App Title
+
                 Text("Sprout")
                     .font(.system(size: 32, weight: .bold))
                     .foregroundStyle(forestGreen)
@@ -61,7 +118,8 @@ struct GardenView: View {
                     .font(.system(size: 16))
                     .foregroundStyle(.gray)
 
-                // MARK: - Today / Check-in
+                // MARK: - Check-in Card
+
                 VStack(alignment: .leading, spacing: 10) {
 
                     Text("TODAY")
@@ -73,13 +131,16 @@ struct GardenView: View {
                         .font(.system(size: 22, weight: .bold))
                         .foregroundStyle(forestGreen)
 
-                    Text("Check in whenever you're ready, and your garden's sky will reflect your day.")
-                        .font(.system(size: 14))
-                        .foregroundStyle(.gray)
+                    Text(
+                        "Check in whenever you're ready, and your garden's sky will reflect your day."
+                    )
+                    .font(.system(size: 14))
+                    .foregroundStyle(.gray)
 
                     Button {
                         showCheckIn = true
                     } label: {
+
                         Text("Check in")
                             .fontWeight(.semibold)
                             .frame(maxWidth: .infinity)
@@ -89,21 +150,24 @@ struct GardenView: View {
                     .checkInPulse()
                 }
                 .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(
+                    maxWidth: .infinity,
+                    alignment: .leading
+                )
                 .background(Color.white)
+                .clipShape(
+                    RoundedRectangle(cornerRadius: 22)
+                )
                 .clipShape(RoundedRectangle(cornerRadius: 22))
                 .bubblePopIn()
 
-                // MARK: - Three Wellbeing Trees
+                // MARK: - Three Trees
+
                 HStack(spacing: 10) {
 
-                    ForEach(
-                        Array(TreeKind.allCases.enumerated()),
-                        id: \.offset
-                    ) { index, tree in
+                    ForEach(0..<3, id: \.self) { index in
 
-                        VStack(spacing: 10) {
-
+                        Button {
                             // Temporary tree illustration
                             
                             Image(systemName: "leaf.fill")
@@ -111,40 +175,65 @@ struct GardenView: View {
                                 .foregroundStyle(Color.green)
                                 .treeSway(delay: Double(index) * 1.6)
 
-                            Text(String(describing: tree).capitalized)
-                                .font(.system(
-                                    size: 13,
-                                    weight: .semibold
-                                ))
-                                .foregroundStyle(forestGreen)
+                            selectedTree = GardenTreeSelection(
+                                index: index
+                            )
 
-                            Text("Seed")
+                        } label: {
+
+                            VStack(spacing: 10) {
+
+                                Image(
+                                    systemName: treeIcon(for: index)
+                                )
+                                .font(.system(size: 48))
+                                .foregroundStyle(
+                                    treeColor(for: index)
+                                )
+
+                                Text(treeName(for: index))
+                                    .font(.system(
+                                        size: 13,
+                                        weight: .semibold
+                                    ))
+                                    .foregroundStyle(
+                                        treeColor(for: index)
+                                    )
+
+                                Text("Sprout")
+                                    .font(.caption2)
+                                    .foregroundStyle(.gray)
+
+                                ProgressView(
+                                    value: treeProgress(for: index)
+                                )
+                                .tint(treeColor(for: index))
+
+                                Text(
+                                    "\(treePoints(for: index)) pts"
+                                )
                                 .font(.caption2)
                                 .foregroundStyle(.gray)
-
-                            // Placeholder progress
-                            ProgressView(
-                                value: treeProgress(for: index)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 190)
+                            .padding(.horizontal, 8)
+                            .background(
+                                treeBackground(for: index)
                             )
-                            .tint(forestGreen)
-
-                            Text(
-                                "\(Int(treeProgress(for: index) * 100))%"
+                            .clipShape(
+                                RoundedRectangle(
+                                    cornerRadius: 20
+                                )
                             )
-                            .font(.caption2)
-                            .foregroundStyle(.gray)
-
                         }
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 220)
-                        .padding(.horizontal, 8)
-                        .background(treeBackground(for: index))
-                        .clipShape(
-                            RoundedRectangle(cornerRadius: 20)
-                        )
+                        .buttonStyle(.plain)
                     }
                 }
 
+                Text("Tap a tree to see how it's growing 🌱")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.gray)
                 Spacer(minLength: 8)
 
                 // MARK: - Sprout on the Stump
@@ -156,65 +245,132 @@ struct GardenView: View {
                     .font(.system(size: 13))
                     .foregroundStyle(forestGreen)
 
+                Spacer(minLength: 12)
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, 12)
-        }
-
-        // Preserve Chris's Check-in functionality
-        .sheet(isPresented: $showCheckIn) {
-            CheckInView()
+            .padding(.bottom, 16)
         }
     }
 
-    // MARK: - Tree Illustrations
-    private func treeEmoji(for index: Int) -> String {
+    // MARK: - Tree Data
+
+    private func treeName(for index: Int) -> String {
+
         switch index {
+
         case 0:
-            return "🌷"
+            return "Physical"
+
         case 1:
-            return "🌸"
+            return "Mental"
+
         default:
-            return "🌼"
+            return "Social"
         }
     }
 
-    // MARK: - Placeholder Progress
+    private func treeIcon(for index: Int) -> String {
+
+        switch index {
+
+        case 0:
+            return "tree.fill"
+
+        case 1:
+            return "leaf.fill"
+
+        default:
+            return "leaf.circle.fill"
+        }
+    }
+
+    private func treePoints(for index: Int) -> Int {
+
+        switch index {
+
+        case 0:
+            return 25
+
+        case 1:
+            return 15
+
+        default:
+            return 5
+        }
+    }
+
     private func treeProgress(for index: Int) -> Double {
+
+        Double(treePoints(for: index)) / 100.0
+    }
+
+    private func treeColor(for index: Int) -> Color {
+
         switch index {
+
         case 0:
-            return 0.65
+            return Color(
+                red: 88.0 / 255,
+                green: 123.0 / 255,
+                blue: 61.0 / 255
+            )
+
         case 1:
-            return 0.40
+            return Color(
+                red: 182.0 / 255,
+                green: 109.0 / 255,
+                blue: 134.0 / 255
+            )
+
         default:
-            return 0.80
+            return Color(
+                red: 94.0 / 255,
+                green: 145.0 / 255,
+                blue: 175.0 / 255
+            )
         }
     }
 
-    // MARK: - Pastel Card Colours
     private func treeBackground(for index: Int) -> Color {
+
         switch index {
+
         case 0:
             return Color(
-                red: 230/255,
-                green: 240/255,
-                blue: 220/255
+                red: 220.0 / 255,
+                green: 233.0 / 255,
+                blue: 197.0 / 255
             )
+
         case 1:
             return Color(
-                red: 250/255,
-                green: 230/255,
-                blue: 235/255
+                red: 246.0 / 255,
+                green: 220.0 / 255,
+                blue: 227.0 / 255
             )
+
         default:
             return Color(
-                red: 225/255,
-                green: 238/255,
-                blue: 250/255
+                red: 213.0 / 255,
+                green: 230.0 / 255,
+                blue: 239.0 / 255
             )
         }
     }
 }
+
+// MARK: - Selected Tree
+
+private struct GardenTreeSelection: Identifiable {
+
+    let index: Int
+
+    var id: Int {
+        index
+    }
+}
+
+// MARK: - Preview
 
 #Preview {
     GardenView()
