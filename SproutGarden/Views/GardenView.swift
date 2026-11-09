@@ -168,13 +168,6 @@ struct GardenView: View {
                     ForEach(0..<3, id: \.self) { index in
 
                         Button {
-                            // Temporary tree illustration
-                            
-                            Image(systemName: "leaf.fill")
-                                .font(.system(size: 56))
-                                .foregroundStyle(Color.green)
-                                .treeSway(delay: Double(index) * 1.6)
-
                             selectedTree = GardenTreeSelection(
                                 index: index
                             )
@@ -190,6 +183,7 @@ struct GardenView: View {
                                 .foregroundStyle(
                                     treeColor(for: index)
                                 )
+                                .treeSway(delay: Double(index) * 1.6)
 
                                 Text(treeName(for: index))
                                     .font(.system(
