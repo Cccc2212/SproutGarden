@@ -7,18 +7,29 @@
 
 import SwiftUI
 
+// Bottom bar: Garden, Challenges, Reflect
+
 struct ContentView: View {
-    var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
-        }
-        .padding()
-    }
+	var body: some View {
+		TabView {
+			GardenView()
+				.tabItem {
+					Label("Garden", systemImage: "leaf.fill")
+				}
+			
+			ChallengesView()
+				.tabItem {
+					Label("Challenges", systemImage: "flag.fill")
+				}
+			
+			ReflectView()
+				.tabItem {
+					Label("Reflect", systemImage: "book.fill")
+				}
+		}
+	}
 }
 
 #Preview {
-    ContentView()
+	ContentView()
 }
