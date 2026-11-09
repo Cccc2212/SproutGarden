@@ -4,11 +4,11 @@ struct ReflectView: View {
 	var body: some View {
 		ScrollView {
 			VStack(alignment: .leading, spacing: 16) {
-				Text("Reflect")
+				Text("Reflection")
 					.font(.largeTitle)
 					.fontWeight(.bold)
 				
-				Text("Week strip goes here")
+				Text("reflect")
 			}
 			.padding(.horizontal, 16)
 		}
