@@ -178,7 +178,7 @@ struct CustomiseView: View {
                                 )
                                 .frame(width: 144, height: 144)
 
-                            Image(selectedAvatar)
+                            Image("buddy-\(selectedAvatar.lowercased())-head")
                                 .resizable()
                                 .scaledToFit()
                                 .frame(width: 112, height: 112)
@@ -235,7 +235,7 @@ struct CustomiseView: View {
 
                                     VStack(spacing: 8) {
 
-                                        Image(avatar)
+                                        Image("buddy-\(avatar.lowercased())")
                                             .resizable()
                                             .scaledToFit()
                                             .frame(height: 76)
