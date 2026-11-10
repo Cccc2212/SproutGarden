@@ -61,28 +61,38 @@ struct TreeDetailView: View {
         }
     }
 
+    private var kind: TreeKind {
+        TreeKind.allCases[min(max(treeIndex, 0), 2)]
+    }
+
+    /// Growth from the points, using the rules in Logic/GrowthLogic.swift
+    /// (Seed 0, Sprout 15, Sapling 45, Blooming 90).
+    private var growth: TreeGrowth {
+        TreeGrowth(tree: kind, learningPoints: points, practicePoints: 0, reflectionPoints: 0)
+    }
+
+    private var stage: Int {
+        growth.stage.rawValue
+    }
+
     private var treeStatus: String {
-        if points >= 100 {
-            return "Blooming tree"
-        } else if points >= 45 {
-            return "Sapling"
-        } else {
-            return "Sprout"
-        }
+        growth.stage.name
     }
 
     private var pointsToNextStage: Int {
-        if points < 45 {
-            return 45 - points
-        } else if points < 100 {
-            return 100 - points
-        } else {
-            return 0
-        }
+        growth.pointsToNextStage ?? 0
+    }
+
+    private var nextStageName: String {
+        growth.stage.next?.name ?? ""
+    }
+
+    private var isFullyGrown: Bool {
+        growth.stage.next == nil
     }
 
     private var progress: Double {
-        min(Double(points) / 100.0, 1.0)
+        growth.progressToNextStage
     }
 
     private var guideTitle: String {
@@ -157,10 +167,10 @@ struct TreeDetailView: View {
 
                     HStack(spacing: 16) {
 
-                        Image(systemName: "tree.fill")
-                            .font(.system(size: 48))
-                            .foregroundStyle(forestGreen)
-                            .frame(width: 100, height: 110)
+                        TreeView(kind: kind, stage: stage, width: 84)
+                            .growthPop(trigger: stage)
+                            .treeSway()
+                            .frame(width: 100, height: 120)
                             .background(lightGreen)
                             .clipShape(
                                 RoundedRectangle(cornerRadius: 22)
@@ -219,13 +229,13 @@ struct TreeDetailView: View {
                         ProgressView(value: progress)
                             .tint(forestGreen)
 
-                        if points >= 100 {
+                        if isFullyGrown {
                             Text("Your tree is blooming!")
                                 .font(.system(size: 12))
                                 .foregroundStyle(.gray)
                         } else {
                             Text(
-                                "\(pointsToNextStage) more points to reach the next stage."
+                                "\(pointsToNextStage) more points to become a \(nextStageName)."
                             )
                             .font(.system(size: 12))
                             .foregroundStyle(.gray)
