@@ -14,6 +14,7 @@ struct ChallengeDetailView: View {
     @State private var secondsRemaining = 0
     @State private var isRunning = false
     @State private var isCompleted = false
+    @State private var growing = false
     @State private var pointsEarned = 0
     @State private var showReflection = false
     @State private var habitPick: HabitPlan?
@@ -89,6 +90,15 @@ struct ChallengeDetailView: View {
                 }
             }
         }
+        .overlay {
+            if growing {
+                SavingView(message: "Growing your tree…", systemImage: "leaf.fill", tint: tree.tint, backdrop: tree.background)
+                    .transition(.opacity)
+            }
+        }
+        // Haptics: light tap when the timer starts, success when it's done
+        .sensoryFeedback(.impact(weight: .light), trigger: isRunning) { _, running in running }
+        .sensoryFeedback(.success, trigger: isCompleted) { _, done in done }
         .sheet(isPresented: $showReflection) {
             ReflectionQuestionsView(challenge: challenge) {
                 finish()
@@ -256,7 +266,7 @@ struct ChallengeDetailView: View {
             TreeView(kind: tree, stage: growth.stage.rawValue, width: 130)
                 .growthPop(trigger: growth.stage.rawValue)
 
-            Text("You did it!")
+            Text("Nice, that’s done")
                 .font(.sprout(30, .bold))
                 .foregroundStyle(Color.sproutGreenDark)
 
@@ -331,11 +341,18 @@ struct ChallengeDetailView: View {
     }
 
     private func completeChallenge() {
+        guard !growing, !isCompleted else { return }
         isRunning = false
         secondsRemaining = 0
-        pointsEarned = appState.complete(challenge)
-        withAnimation(.easeOut(duration: 0.3)) {
-            isCompleted = true
+        withAnimation(.easeInOut(duration: 0.2)) { growing = true }
+        // A short pause so the user sees their tree grow
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            pointsEarned = appState.complete(challenge)
+            withAnimation(.easeOut(duration: 0.3)) {
+                growing = false
+                isCompleted = true
+            }
         }
     }
 }

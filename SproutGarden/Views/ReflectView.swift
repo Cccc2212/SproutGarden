@@ -11,6 +11,7 @@ struct ReflectView: View {
     @State private var showAllReflections = false
     @State private var showMonths = false
     @State private var savedMessage = false
+    @State private var saving = false
     @State private var loadedToday = false
     @FocusState private var noteFocused: Bool
 
@@ -153,6 +154,9 @@ struct ReflectView: View {
                 }
             }
 
+            // The note and save button open once a feeling is picked
+            if feel != nil {
+            VStack(alignment: .leading, spacing: 14) {
             Text("What made you feel this way?")
                 .font(.sprout(15, .heavy))
                 .foregroundStyle(Color.sproutInk)
@@ -188,18 +192,29 @@ struct ReflectView: View {
                 }
             }
 
-            PillButton(title: appState.todaysReflection == nil ? "Save reflection" : "Update today’s reflection", fullWidth: true) {
-                save()
+            if saving {
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text("Saving…")
+                        .font(.sprout(16, .heavy))
+                        .foregroundStyle(Color.sproutGreenDark)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+            } else {
+                PillButton(title: appState.todaysReflection == nil ? "Save reflection" : "Update today’s reflection", fullWidth: true) {
+                    save()
+                }
             }
-            .opacity(canSave ? 1 : 0.45)
-            .disabled(!canSave)
+            }
+            .transition(.opacity.combined(with: .move(edge: .top)))
+            }
         }
         .padding(16)
         .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 22))
-    }
-
-    private var canSave: Bool {
-        feel != nil || !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        .animation(.easeInOut(duration: 0.3), value: feel)
+        .sensoryFeedback(.selection, trigger: feel)
+        .sensoryFeedback(.success, trigger: savedMessage) { _, done in done }
     }
 
     // MARK: - Recent reflections
@@ -274,16 +289,25 @@ struct ReflectView: View {
     // MARK: - Save
 
     private func save() {
+        guard !saving else { return }
         noteFocused = false
-        let existing = appState.todaysReflection
-        appState.reflect(
-            on: nil,
-            feel: feel ?? existing?.feel ?? .notSure,
-            helped: existing?.helped ?? .notSure,
-            again: existing?.again ?? .maybe,
-            note: note
-        )
-        withAnimation { savedMessage = true }
+        savedMessage = false
+        withAnimation { saving = true }
+        Task {
+            try? await Task.sleep(for: .seconds(0.7))
+            let existing = appState.todaysReflection
+            appState.reflect(
+                on: existing?.challengeId.flatMap { appState.challenge(id: $0) },
+                feel: feel ?? existing?.feel ?? .notSure,
+                helped: existing?.helped ?? .notSure,
+                again: existing?.again ?? .maybe,
+                note: note
+            )
+            withAnimation {
+                saving = false
+                savedMessage = true
+            }
+        }
     }
 
     /// Fill in today's reflection so it can be edited.

@@ -8,6 +8,7 @@ import SwiftUI
 /// ScrollView { ... }
 ///     .safeAreaInset(edge: .top, spacing: 0) { SproutHeader(title: "Challenges") }
 struct SproutHeader<Trailing: View>: View {
+    @Environment(AppState.self) private var appState
     var title: String = "Sprout"
     /// Optional: tapping the logo runs this (the Garden uses it to open Customise).
     var onLogoTap: (() -> Void)? = nil
@@ -46,12 +47,14 @@ struct SproutHeader<Trailing: View>: View {
         }
     }
 
+    /// The user's own character (updates as soon as they save in Customise).
     private var logo: some View {
-        Image("sprout-logo")
-            .resizable()
-            .scaledToFit()
-            .frame(width: 42, height: 42)
-            .clipShape(Circle())
+        ProfileAvatar(
+            buddy: appState.user.buddyKind,
+            background: appState.user.colour,
+            size: 44
+        )
+        .sproutBob()
     }
 }
 
@@ -70,4 +73,5 @@ extension SproutHeader where Trailing == EmptyView {
     .safeAreaInset(edge: .top, spacing: 0) {
         SproutHeader(title: "Challenges")
     }
+    .environment(AppState(preview: true))
 }

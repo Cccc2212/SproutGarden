@@ -10,18 +10,50 @@ struct CheckInView: View {
     @State private var selectedMood: Mood?
     @State private var selectedFactors: Set<Factor> = []
     @State private var saved: CheckIn?
+    @State private var saving = false
 
     private let moodColumns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
     private let factorColumns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 2)
 
     var body: some View {
-        if let saved {
-            CheckInResponseView(checkIn: saved) {
-                dismiss()
+        Group {
+            if let saved {
+                CheckInResponseView(checkIn: saved) {
+                    dismiss()
+                }
+            } else if saving, let mood = selectedMood {
+                SavingView(
+                    message: "Updating your sky…",
+                    imageName: WeatherLogic.weather(for: mood).assetName
+                )
+            } else {
+                form
             }
-        } else {
-            form
         }
+        .sensoryFeedback(.success, trigger: saved != nil) { _, done in done }
+        .onAppear {
+            // Updating today's check-in: start from what was picked before
+            if let today = appState.todaysCheckIn, selectedMood == nil {
+                selectedMood = today.mood
+                selectedFactors = Set(today.factors)
+            }
+        }
+    }
+
+    /// Only the factors that fit the chosen mood.
+    private func factors(for mood: Mood) -> [Factor] {
+        switch mood {
+        case .happy: return [.friends, .sleep, .health, .study, .somethingElse]
+        case .calm: return [.sleep, .health, .friends, .study, .somethingElse]
+        case .okay: return Factor.allCases
+        case .stressed: return [.study, .deadlines, .workShifts, .money, .sleep, .somethingElse]
+        case .tired: return [.sleep, .workShifts, .study, .deadlines, .health, .somethingElse]
+        case .down: return [.friends, .health, .money, .study, .sleep, .somethingElse]
+        }
+    }
+
+    private func isPositive(_ mood: Mood) -> Bool {
+        mood == .happy || mood == .calm
     }
 
     // MARK: - Form
@@ -34,7 +66,7 @@ struct CheckInView: View {
                     Text("How are you feeling?")
                         .font(.sprout(28, .bold))
                         .foregroundStyle(Color.sproutGreenDark)
-                    Text("Take a little moment to check in with yourself. Your garden’s sky will reflect your day.")
+                    Text("Pick a mood. It becomes the weather in your garden today.")
                         .font(.sprout(15, .semibold))
                         .foregroundStyle(Color.sproutMuted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -51,13 +83,33 @@ struct CheckInView: View {
                             moodTile(mood)
                         }
                     }
+
+                    if let mood = selectedMood {
+                        let weather = WeatherLogic.weather(for: mood)
+                        HStack(spacing: 8) {
+                            if let icon = weather.assetName {
+                                Image(icon).resizable().scaledToFit().frame(width: 26, height: 26)
+                            }
+                            Text("Your garden sky: \(weather.label.lowercased())")
+                                .font(.sprout(13, .bold))
+                                .foregroundStyle(Color.sproutGreenDark)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(weather.skyColor.opacity(0.35), in: RoundedRectangle(cornerRadius: 12))
+                        .transition(.opacity)
+                        .id(weather)
+                    }
                 }
                 .padding(16)
                 .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 22))
 
-                // Factors
+                if let mood = selectedMood {
+
+                // Factors (only after a mood is picked, and only ones that fit it)
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("What’s affecting you?")
+                    Text(isPositive(mood) ? "What’s helping today?" : "What’s affecting you?")
                         .font(.sprout(17, .heavy))
                         .foregroundStyle(Color.sproutInk)
                     Text("Optional. Pick any that apply.")
@@ -65,7 +117,7 @@ struct CheckInView: View {
                         .foregroundStyle(Color.sproutMuted)
 
                     LazyVGrid(columns: factorColumns, spacing: 10) {
-                        ForEach(Factor.allCases, id: \.self) { factor in
+                        ForEach(factors(for: mood), id: \.self) { factor in
                             factorTile(factor)
                         }
                     }
@@ -73,19 +125,18 @@ struct CheckInView: View {
                 .padding(16)
                 .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 22))
 
+                .transition(.opacity.combined(with: .move(edge: .bottom)))
+
                 PillButton(title: "Save check-in", fullWidth: true) {
                     save()
                 }
-                .opacity(selectedMood == nil ? 0.45 : 1)
-                .disabled(selectedMood == nil)
-
-                Text("Every feeling is welcome in your garden.")
-                    .font(.sprout(12, .semibold))
-                    .foregroundStyle(Color.sproutMuted)
-                    .frame(maxWidth: .infinity)
+                .transition(.opacity)
+                }
             }
             .padding(18)
+            .animation(.easeInOut(duration: 0.3), value: selectedMood)
         }
+        .sensoryFeedback(.selection, trigger: selectedMood)
         .background(Color.sproutCream)
         .safeAreaInset(edge: .top, spacing: 0) {
             HStack {
@@ -117,6 +168,8 @@ struct CheckInView: View {
         let isOn = selectedMood == mood
         return Button {
             selectedMood = mood
+            // Drop factors that don't fit the new mood
+            selectedFactors = selectedFactors.filter { factors(for: mood).contains($0) }
         } label: {
             VStack(spacing: 6) {
                 MoodFace(mood: mood, size: 44)
@@ -183,11 +236,17 @@ struct CheckInView: View {
     }
 
     private func save() {
-        guard let mood = selectedMood else { return }
-        let factors = Factor.allCases.filter { selectedFactors.contains($0) }
-        let checkIn = appState.checkIn(mood: mood, factors: factors)
-        withAnimation(.easeOut(duration: 0.25)) {
-            saved = checkIn
+        guard let mood = selectedMood, !saving else { return }
+        let picked = factors(for: mood).filter { selectedFactors.contains($0) }
+        withAnimation(.easeInOut(duration: 0.2)) { saving = true }
+        // A short pause so the change of sky is noticeable
+        Task {
+            try? await Task.sleep(for: .seconds(1.2))
+            let checkIn = appState.checkIn(mood: mood, factors: picked)
+            withAnimation(.easeOut(duration: 0.25)) {
+                saving = false
+                saved = checkIn
+            }
         }
     }
 }

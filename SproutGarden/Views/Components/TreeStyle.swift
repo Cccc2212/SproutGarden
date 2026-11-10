@@ -77,3 +77,39 @@ struct GrowthBar: View {
         .accessibilityValue("\(Int(min(max(progress, 0), 1) * 100)) percent")
     }
 }
+
+/// A small ⓘ button. Tapping it shows a short explanation in a bubble.
+/// Usage: InfoButton(title: "How growth works", message: "...")
+struct InfoButton: View {
+    var title: String
+    var message: String
+    @State private var showing = false
+
+    var body: some View {
+        Button {
+            showing = true
+        } label: {
+            Image(systemName: "info.circle")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(Color.sproutGreenDark)
+                .frame(width: 30, height: 30)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .popover(isPresented: $showing) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title)
+                    .font(.sprout(16, .heavy))
+                    .foregroundStyle(Color.sproutInk)
+                Text(message)
+                    .font(.sprout(14, .semibold))
+                    .foregroundStyle(Color.sproutMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(16)
+            .frame(width: 290, alignment: .leading)
+            .presentationCompactAdaptation(.popover)
+        }
+    }
+}

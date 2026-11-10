@@ -1,124 +1,69 @@
 import SwiftUI
 
-// MARK: - Customise
+// MARK: - Customise (profile: name, character, icon background, account)
 
 struct CustomiseView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(AppState.self) private var appState
+    @Environment(AccountService.self) private var account
+    @AppStorage("sprout.hasOnboarded") private var hasOnboarded = false
 
+    @State private var name = ""
     @State private var buddy: BuddyKind = .sprout
     @State private var background: IconBackground = .cream
-
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 3)
+    @State private var showTour = false
+    @State private var loggingOut = false
+    @State private var confirmLogOut = false
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 18) {
 
                 // Preview
-                VStack(spacing: 10) {
-                    ProfileAvatar(buddy: buddy, background: background.rawValue, size: 150)
-                    Text(BuddyView.name(for: buddy))
+                VStack(spacing: 8) {
+                    ProfileAvatar(buddy: buddy, background: background.rawValue, size: 120)
+                    Text(name.isEmpty ? BuddyView.name(for: buddy) : name)
                         .font(.sprout(22, .bold))
                         .foregroundStyle(Color.sproutGreenDark)
-                    Text("This is how your profile icon looks.")
-                        .font(.sprout(13, .semibold))
-                        .foregroundStyle(Color.sproutMuted)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 20)
+                .padding(.vertical, 18)
                 .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 24))
 
-                // Character
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("Choose your character")
-                        .font(.sprout(19, .heavy))
+                // Name
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Your name")
+                        .font(.sprout(17, .heavy))
                         .foregroundStyle(Color.sproutInk)
-
-                    LazyVGrid(columns: columns, spacing: 12) {
-                        ForEach(BuddyKind.allCases, id: \.self) { option in
-                            Button {
-                                withAnimation(.easeInOut(duration: 0.2)) { buddy = option }
-                            } label: {
-                                VStack(spacing: 6) {
-                                    BuddyView(kind: option, size: 70)
-                                    Text(BuddyView.name(for: option))
-                                        .font(.sprout(12, .heavy))
-                                        .foregroundStyle(Color.sproutInk)
-                                }
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 10)
-                                .background(buddy == option ? Color.sproutGreenSoft : Color.sproutCream, in: RoundedRectangle(cornerRadius: 18))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 18)
-                                        .stroke(buddy == option ? Color.sproutGreen : Color.sproutBorder, lineWidth: buddy == option ? 2.5 : 1)
-                                )
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityAddTraits(buddy == option ? .isSelected : [])
-                        }
-                    }
-                }
-                .padding(16)
-                .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 22))
-
-                // Icon background
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("Change icon background")
-                        .font(.sprout(19, .heavy))
-                        .foregroundStyle(Color.sproutInk)
-                    Text("Pick a colour to sit behind your character.")
-                        .font(.sprout(13, .semibold))
+                    TextField("First name", text: $name)
+                        .font(.sprout(16, .semibold))
+                        .textContentType(.givenName)
+                        .submitLabel(.done)
+                        .padding(12)
+                        .background(Color.sproutCream, in: RoundedRectangle(cornerRadius: 14))
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.sproutBorder))
+                    Text("Used in greetings and reminders.")
+                        .font(.sprout(12, .semibold))
                         .foregroundStyle(Color.sproutMuted)
-
-                    LazyVGrid(columns: columns, spacing: 16) {
-                        ForEach(IconBackground.allCases, id: \.self) { option in
-                            Button {
-                                withAnimation(.easeInOut(duration: 0.2)) { background = option }
-                            } label: {
-                                VStack(spacing: 8) {
-                                    ZStack {
-                                        Circle()
-                                            .fill(option.color)
-                                            .frame(width: 56, height: 56)
-                                        if background == option {
-                                            Image(systemName: "checkmark")
-                                                .font(.system(size: 18, weight: .bold))
-                                                .foregroundStyle(Color.sproutGreenDark)
-                                        }
-                                    }
-                                    .overlay(
-                                        Circle()
-                                            .stroke(background == option ? Color.sproutGreen : Color.sproutBorder, lineWidth: background == option ? 2.5 : 1)
-                                            .frame(width: 64, height: 64)
-                                    )
-                                    Text(option.label)
-                                        .font(.sprout(12, .bold))
-                                        .foregroundStyle(Color.sproutInk)
-                                }
-                                .frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(option.label)
-                            .accessibilityAddTraits(background == option ? .isSelected : [])
-                        }
-                    }
                 }
                 .padding(16)
                 .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 22))
+
+                AvatarPicker(buddy: $buddy, background: $background)
+                    .padding(16)
+                    .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 22))
 
                 PillButton(title: "Save", fullWidth: true) {
-                    appState.updateProfile(
-                        name: appState.user.name,
-                        buddy: buddy,
-                        colour: background.rawValue
-                    )
+                    appState.updateProfile(name: name, buddy: buddy, colour: background.rawValue)
                     dismiss()
                 }
+
+                accountCard
             }
             .padding(18)
         }
+        .scrollDismissesKeyboard(.interactively)
         .background(Color.sproutCream)
         .safeAreaInset(edge: .top, spacing: 0) {
             HStack {
@@ -133,9 +78,8 @@ struct CustomiseView: View {
                 }
                 .accessibilityLabel("Close without saving")
                 Spacer()
-                Text("CUSTOMISE")
-                    .font(.sprout(12, .heavy))
-                    .tracking(1.2)
+                Text("Profile")
+                    .font(.sprout(17, .heavy))
                     .foregroundStyle(Color.sproutGreenDark)
                 Spacer()
                 Color.clear.frame(width: 42, height: 42)
@@ -144,9 +88,76 @@ struct CustomiseView: View {
             .padding(.vertical, 8)
             .background(Color.sproutCream.ignoresSafeArea(edges: .top))
         }
+        .sheet(isPresented: $showTour) {
+            TutorialView { showTour = false }
+        }
+        .confirmationDialog("Log out of Sprout?", isPresented: $confirmLogOut, titleVisibility: .visible) {
+            Button("Log out", role: .destructive) { logOut() }
+        } message: {
+            Text(account.account?.isGuest == false
+                 ? "Your garden stays saved to your account."
+                 : "You’re using Sprout without an account, so this garden will be cleared.")
+        }
         .onAppear {
+            name = appState.displayName.isEmpty ? "" : appState.user.name
             buddy = appState.user.buddyKind
             background = IconBackground(rawValue: appState.user.colour) ?? .cream
+        }
+    }
+
+    private var accountCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Account")
+                .font(.sprout(17, .heavy))
+                .foregroundStyle(Color.sproutInk)
+
+            if let current = account.account, !current.isGuest {
+                Label(current.email, systemImage: "envelope")
+                    .font(.sprout(14, .semibold))
+                    .foregroundStyle(Color.sproutMuted)
+                Text(AccountService.storageNote)
+                    .font(.sprout(12, .semibold))
+                    .foregroundStyle(Color.sproutMuted)
+            } else {
+                Text("You’re using Sprout without an account.")
+                    .font(.sprout(14, .semibold))
+                    .foregroundStyle(Color.sproutMuted)
+            }
+
+            Divider()
+
+            Button {
+                showTour = true
+            } label: {
+                Label("How Sprout works", systemImage: "questionmark.circle")
+                    .font(.sprout(15, .bold))
+                    .foregroundStyle(Color.sproutGreenDark)
+            }
+
+            Button {
+                confirmLogOut = true
+            } label: {
+                HStack(spacing: 8) {
+                    if loggingOut { ProgressView().controlSize(.small) }
+                    Label(account.account?.isGuest == false ? "Log out" : "Start over", systemImage: "rectangle.portrait.and.arrow.right")
+                        .font(.sprout(15, .bold))
+                        .foregroundStyle(Color.red.opacity(0.85))
+                }
+            }
+            .disabled(loggingOut)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 22))
+    }
+
+    private func logOut() {
+        loggingOut = true
+        Task {
+            await account.logOut()
+            loggingOut = false
+            dismiss()
+            hasOnboarded = false
         }
     }
 }
@@ -154,4 +165,5 @@ struct CustomiseView: View {
 #Preview {
     CustomiseView()
         .environment(AppState(preview: true))
+        .environment(AccountService())
 }
