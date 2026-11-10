@@ -31,8 +31,9 @@ struct ProfileAvatar: View {
     }
 
     var body: some View {
-        BuddyView(kind: buddy, size: size * 0.9, headOnly: true)
-            .offset(y: size * 0.06)
+        // The head art sits slightly low in its image, so nudge it up to centre it
+        BuddyView(kind: buddy, size: size * 0.86, headOnly: true)
+            .offset(y: -size * 0.035)
             .frame(width: size, height: size)
             .background(fill, in: Circle())
             .clipShape(Circle())

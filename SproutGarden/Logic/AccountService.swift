@@ -39,7 +39,7 @@ enum AccountError: LocalizedError {
         case .invalidEmail: return "That email doesn’t look right."
         case .weakPassword: return "Use at least 6 characters for your password."
         case .emailTaken: return "There’s already an account with that email. Try logging in."
-        case .wrongDetails: return "That email and password don’t match."
+        case .wrongDetails: return "Incorrect details. Check your email and password."
         case .network: return "Couldn’t connect. Check your internet and try again."
         case .other(let message): return message
         }

@@ -22,21 +22,14 @@ struct CheckInResponseView: View {
         ScrollView {
             VStack(spacing: 20) {
 
-                // Sky
-                ZStack {
-                    Circle()
-                        .fill(weather.skyColor)
-                        .frame(width: 220, height: 220)
-                    Circle()
-                        .stroke(Color.white.opacity(0.8), lineWidth: 6)
-                        .frame(width: 236, height: 236)
-                    if let icon = weather.assetName {
-                        Image(icon)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 130, height: 130)
-                    } else {
+                // Sky (deep enough that the white clouds stand out)
+                Group {
+                    if weather == .neutral {
                         MoodFace(mood: checkIn.mood, size: 120)
+                            .frame(width: 220, height: 220)
+                            .background(weather.skyColor, in: Circle())
+                    } else {
+                        WeatherBadge(weather: weather, size: 220)
                     }
                 }
                 .bubblePopIn()

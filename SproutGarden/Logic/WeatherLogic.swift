@@ -6,13 +6,13 @@ enum Weather: String, CaseIterable, Codable {
 
     var label: String {
         switch self {
-        case .sunny: return "Sunny"
+        case .sunny: return "Bright sunshine"
         case .soft: return "Soft sunshine"
-        case .partly: return "Partly cloudy"
-        case .rain: return "Gentle rain"
-        case .overcast: return "Overcast"
-        case .quiet: return "Quiet and cloudy"
-        case .neutral: return "Calm sky"
+        case .partly: return "Sun and clouds"
+        case .rain: return "Heavy rain"
+        case .overcast: return "Heavy clouds"
+        case .quiet: return "Light drizzle"
+        case .neutral: return "Clear sky"
         }
     }
 

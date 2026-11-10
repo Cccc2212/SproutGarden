@@ -180,9 +180,14 @@ struct ReflectView: View {
 
     private var noteSection: some View {
             VStack(alignment: .leading, spacing: 14) {
-            Text("What made you feel this way?")
+            Text(feel.map { ReflectionPrompts.notePrompt(for: $0) } ?? "What made you feel this way?")
                 .font(.sprout(15, .heavy))
                 .foregroundStyle(Color.sproutInk)
+
+            if let feel {
+                TagChips(tags: ReflectionPrompts.tags(for: feel), note: $note)
+                    .id(feel)
+            }
 
             TextEditor(text: $note)
                 .font(.sprout(15, .semibold))

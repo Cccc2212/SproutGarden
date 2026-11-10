@@ -84,23 +84,6 @@ struct CheckInView: View {
                         }
                     }
 
-                    if let mood = selectedMood {
-                        let weather = WeatherLogic.weather(for: mood)
-                        HStack(spacing: 8) {
-                            if let icon = weather.assetName {
-                                Image(icon).resizable().scaledToFit().frame(width: 26, height: 26)
-                            }
-                            Text("Your garden sky: \(weather.label.lowercased())")
-                                .font(.sprout(13, .bold))
-                                .foregroundStyle(Color.sproutGreenDark)
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(weather.skyColor.opacity(0.35), in: RoundedRectangle(cornerRadius: 12))
-                        .transition(.opacity)
-                        .id(weather)
-                    }
                 }
                 .padding(16)
                 .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 22))
