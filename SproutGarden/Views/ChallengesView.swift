@@ -9,6 +9,8 @@ struct ChallengesView: View {
     @State private var filter: TreeKind?
     @State private var showCreate = false
     @State private var openChallenge: Challenge?
+    @State private var showIdeas = true
+    @State private var showAllIdeas = false
 
     private var filtered: [Challenge] {
         let all = appState.challenges
@@ -60,19 +62,9 @@ struct ChallengesView: View {
 
     private var yourChallenges: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Your challenges")
-                    .font(.sprout(19, .heavy))
-                    .foregroundStyle(Color.sproutInk)
-                Spacer()
-                Button {
-                    showCreate = true
-                } label: {
-                    Label("New", systemImage: "plus")
-                        .font(.sprout(14, .heavy))
-                        .foregroundStyle(Color.sproutGreenDark)
-                }
-            }
+            Text("Your challenges")
+                .font(.sprout(19, .heavy))
+                .foregroundStyle(Color.sproutInk)
 
             if yours.isEmpty {
                 VStack(spacing: 10) {
@@ -109,15 +101,46 @@ struct ChallengesView: View {
         }
     }
 
-    // MARK: - Ideas
+    // MARK: - All challenges (collapsible, 3 shown first)
 
     private var ideasSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Ideas to try")
-                .font(.sprout(19, .heavy))
-                .foregroundStyle(Color.sproutInk)
-            ForEach(ideas) { challenge in
-                challengeButton(challenge)
+        let shown = showAllIdeas ? ideas : Array(ideas.prefix(3))
+        return VStack(alignment: .leading, spacing: 10) {
+            Button {
+                withAnimation(.easeOut(duration: 0.2)) { showIdeas.toggle() }
+            } label: {
+                HStack {
+                    Text("Challenges")
+                        .font(.sprout(19, .heavy))
+                        .foregroundStyle(Color.sproutInk)
+                    Text("\(ideas.count)")
+                        .font(.sprout(13, .heavy))
+                        .foregroundStyle(Color.sproutMuted)
+                    Spacer()
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(Color.sproutGreenDark)
+                        .rotationEffect(.degrees(showIdeas ? 0 : -90))
+                }
+                .frame(minHeight: 40)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(showIdeas ? "Expanded" : "Collapsed")
+
+            if showIdeas {
+                ForEach(shown) { challenge in
+                    challengeButton(challenge)
+                }
+                if ideas.count > 3 {
+                    Button(showAllIdeas ? "Show less" : "Show all \(ideas.count)") {
+                        withAnimation(.easeOut(duration: 0.2)) { showAllIdeas.toggle() }
+                    }
+                    .font(.sprout(14, .heavy))
+                    .foregroundStyle(Color.sproutGreenDark)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+                }
             }
         }
     }

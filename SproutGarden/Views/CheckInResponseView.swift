@@ -100,8 +100,10 @@ struct CheckInResponseView: View {
         }
         .background(Color.sproutCream)
         .sheet(item: $openChallenge) { challenge in
-            ChallengeDetailView(challenge: challenge)
-                .environment(appState)
+            ChallengeDetailView(challenge: challenge) {
+                onDone()
+            }
+            .environment(appState)
         }
     }
 }

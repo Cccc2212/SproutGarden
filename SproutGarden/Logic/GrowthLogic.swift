@@ -13,14 +13,19 @@ enum GrowthStage: Int, CaseIterable, Codable {
         }
     }
 
-    /// Points needed to reach this stage (same as the prototype).
-    var minPoints: Int {
+    /// Share of the week's target needed to reach this stage.
+    var share: Double {
         switch self {
         case .seed: return 0
-        case .sprout: return 15
-        case .sapling: return 45
-        case .blooming: return 90
+        case .sprout: return 1.0 / 6.0
+        case .sapling: return 0.5
+        case .blooming: return 1
         }
+    }
+
+    /// Points needed for this stage when a tree needs `target` points to bloom.
+    func minPoints(target: Int) -> Int {
+        Int((Double(target) * share).rounded())
     }
 
     var next: GrowthStage? { GrowthStage(rawValue: rawValue + 1) }
@@ -32,52 +37,70 @@ struct TreeGrowth {
     let learningPoints: Int
     let practicePoints: Int
     let reflectionPoints: Int
+    /// Points this tree needs to bloom this week.
+    let target: Int
 
     /// Everything earned for this tree this week.
     var weeklyPoints: Int { learningPoints + practicePoints + reflectionPoints }
 
-    /// How many times this tree bloomed this week.
-    var bloomsThisWeek: Int { weeklyPoints / GrowthLogic.pointsToBloom }
+    /// Once a tree blooms it stays full until the week ends.
+    var isGrown: Bool { weeklyPoints >= target }
 
-    /// Points on the tree growing now. After blooming, a new tree starts from Seed.
-    var points: Int {
-        let leftover = weeklyPoints % GrowthLogic.pointsToBloom
-        return (leftover == 0 && weeklyPoints > 0) ? GrowthLogic.pointsToBloom : leftover
+    /// Points shown on the tree (never more than the target).
+    var points: Int { min(weeklyPoints, target) }
+
+    var stage: GrowthStage { GrowthLogic.stage(forPoints: points, target: target) }
+
+    /// 0...1 towards blooming. Stays at 1 once grown.
+    var progress: Double {
+        guard target > 0 else { return 0 }
+        return min(1, Double(points) / Double(target))
     }
-
-    var stage: GrowthStage { GrowthLogic.stage(forPoints: points) }
 
     /// Points still needed for the next stage, or nil when blooming.
     var pointsToNextStage: Int? {
         guard let next = stage.next else { return nil }
-        return max(0, next.minPoints - points)
-    }
-
-    /// 0...1 progress from this stage to the next (1 when blooming).
-    var progressToNextStage: Double {
-        guard let next = stage.next else { return 1 }
-        let span = Double(next.minPoints - stage.minPoints)
-        return min(1, max(0, Double(points - stage.minPoints) / span))
+        return max(0, next.minPoints(target: target) - points)
     }
 }
 
 /// Growth shows learning and practice, never a wellbeing score.
-/// Trees start fresh each week. Every time a tree blooms (90 points) it is added to
-/// the "trees grown" total, which never goes down and has no limit.
+/// Each week, every tree can bloom once. A bloomed tree stays full until the week ends,
+/// then all trees start fresh. Each bloom adds 1 to the "total trees grown" (no limit).
+/// The bloom target goes up a little each week, so it gets harder as you grow.
 enum GrowthLogic {
     static let guidePoints = 20
     static let challengePoints = 10
     static let reflectionPoints = 5
-    static let pointsToBloom = 90
 
-    static func stage(forPoints points: Int) -> GrowthStage {
-        GrowthStage.allCases.last { points >= $0.minPoints } ?? .seed
+    static let startingTarget = 90
+    static let weeklyIncrease = 30
+    static let maxTarget = 240
+
+    static func stage(forPoints points: Int, target: Int) -> GrowthStage {
+        GrowthStage.allCases.last { points >= $0.minPoints(target: target) } ?? .seed
     }
 
     /// The calendar week (Monday to Sunday in Australia) that contains `date`.
     static func week(containing date: Date) -> DateInterval {
         SproutDate.calendar.dateInterval(of: .weekOfYear, for: date)
             ?? DateInterval(start: SproutDate.startOfDay(date), duration: 7 * 24 * 60 * 60)
+    }
+
+    /// The first week the user did anything in the app.
+    static func firstActiveWeek(in data: AppData) -> Date? {
+        let dates = data.checkIns.map { $0.date } + allGrowthDates(in: data)
+        guard let first = dates.min() else { return nil }
+        return week(containing: first).start
+    }
+
+    /// How many points a tree needs to bloom in the week containing `date`.
+    /// Week 1: 90, week 2: 120, week 3: 150 ... up to 240.
+    static func target(forWeekOf date: Date, in data: AppData) -> Int {
+        guard let first = firstActiveWeek(in: data) else { return startingTarget }
+        let thisWeek = week(containing: date).start
+        let weeks = SproutDate.calendar.dateComponents([.weekOfYear], from: first, to: thisWeek).weekOfYear ?? 0
+        return min(startingTarget + max(0, weeks) * weeklyIncrease, maxTarget)
     }
 
     /// Learning, practice and reflection points a tree earned in one week.
@@ -107,7 +130,8 @@ enum GrowthLogic {
             tree: tree,
             learningPoints: learned * guidePoints,
             practicePoints: practiced * challengePoints,
-            reflectionPoints: reflected * reflectionPoints
+            reflectionPoints: reflected * reflectionPoints,
+            target: target(forWeekOf: date, in: data)
         )
     }
 
@@ -116,17 +140,20 @@ enum GrowthLogic {
         weeklyPoints(for: tree, inWeekOf: now, in: data)
     }
 
-    /// Every tree ever fully grown, across all weeks.
+    /// Every tree that has bloomed, across all weeks (one per tree per week).
     static func treesGrown(in data: AppData) -> Int {
-        let dates = data.guideReads.map { $0.readAt } + data.completions.map { $0.date } + data.reflections.map { $0.date }
-        let weekStarts = Set(dates.map { week(containing: $0).start })
+        let weekStarts = Set(allGrowthDates(in: data).map { week(containing: $0).start })
         var total = 0
         for start in weekStarts {
-            for tree in TreeKind.allCases {
-                total += weeklyPoints(for: tree, inWeekOf: start, in: data).bloomsThisWeek
+            for tree in TreeKind.allCases where weeklyPoints(for: tree, inWeekOf: start, in: data).isGrown {
+                total += 1
             }
         }
         return total
+    }
+
+    private static func allGrowthDates(in data: AppData) -> [Date] {
+        data.guideReads.map { $0.readAt } + data.completions.map { $0.date } + data.reflections.map { $0.date }
     }
 
     // MARK: Learning

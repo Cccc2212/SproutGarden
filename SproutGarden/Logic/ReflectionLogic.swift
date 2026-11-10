@@ -2,7 +2,9 @@ import Foundation
 
 enum ReflectionLogic {
 
-    /// Saves a reflection. Linked to a challenge, it adds reflection points to that tree.
+    /// Saves today's reflection. There is one reflection per day:
+    /// saving again on the same day updates it instead of adding another.
+    /// Linked to a challenge, it adds reflection points to that tree.
     @discardableResult
     static func save(
         challengeId: UUID?,
@@ -13,6 +15,20 @@ enum ReflectionLogic {
         date: Date = Date(),
         in data: inout AppData
     ) -> Reflection {
+        let cleanNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if let index = data.reflections.lastIndex(where: { SproutDate.isSameDay($0.date, date) }) {
+            data.reflections[index].feel = feel
+            data.reflections[index].helped = helped
+            data.reflections[index].again = again
+            data.reflections[index].note = cleanNote
+            if let challengeId {
+                data.reflections[index].challengeId = challengeId
+            }
+            data.reflections[index].date = date
+            return data.reflections[index]
+        }
+
         let reflection = Reflection(
             challengeId: challengeId,
             userId: data.user.id,
@@ -20,10 +36,14 @@ enum ReflectionLogic {
             feel: feel,
             helped: helped,
             again: again,
-            note: note.trimmingCharacters(in: .whitespacesAndNewlines)
+            note: cleanNote
         )
         data.reflections.append(reflection)
         return reflection
+    }
+
+    static func todays(in data: AppData, today: Date = Date()) -> Reflection? {
+        data.reflections.last { SproutDate.isSameDay($0.date, today) }
     }
 
     static func delete(id: UUID, in data: inout AppData) {

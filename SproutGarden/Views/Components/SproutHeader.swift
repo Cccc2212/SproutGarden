@@ -14,24 +14,27 @@ struct SproutHeader<Trailing: View>: View {
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        HStack(spacing: 10) {
-            if let onLogoTap {
-                Button(action: onLogoTap) { logo }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Customise your character")
-            } else {
-                logo
-                    .accessibilityHidden(true)
-            }
-
+        ZStack {
+            // Title, centred
             Text(title)
-                .font(.sprout(26, .bold))
+                .font(.sprout(24, .bold))
                 .foregroundStyle(Color.sproutGreenDark)
 
-            Spacer(minLength: 8)
-
-            trailing
+            // Logo on the left, optional button on the right
+            HStack {
+                if let onLogoTap {
+                    Button(action: onLogoTap) { logo }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Customise your character")
+                } else {
+                    logo
+                        .accessibilityHidden(true)
+                }
+                Spacer()
+                trailing
+            }
         }
+        .frame(minHeight: 46)
         .padding(.horizontal, 16)
         .padding(.top, 6)
         .padding(.bottom, 10)
@@ -47,8 +50,8 @@ struct SproutHeader<Trailing: View>: View {
         Image("sprout-logo")
             .resizable()
             .scaledToFit()
-            .frame(width: 40, height: 40)
-            .clipShape(RoundedRectangle(cornerRadius: 11))
+            .frame(width: 42, height: 42)
+            .clipShape(Circle())
     }
 }
 

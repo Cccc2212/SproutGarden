@@ -8,6 +8,8 @@ struct ChallengeDetailView: View {
     @Environment(AppState.self) private var appState
 
     var challenge: Challenge = SeedData.challenges[0]
+    /// Called when the user is finished, so screens underneath can close too.
+    var onFinished: (() -> Void)? = nil
 
     @State private var secondsRemaining = 0
     @State private var isRunning = false
@@ -50,7 +52,7 @@ struct ChallengeDetailView: View {
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(tree.tint)
                         .frame(width: 42, height: 42)
-                        .background(Color.white, in: Circle())
+                        .background(Color.sproutCard, in: Circle())
                 }
                 .accessibilityLabel("Close")
                 Spacer()
@@ -88,8 +90,10 @@ struct ChallengeDetailView: View {
             }
         }
         .sheet(isPresented: $showReflection) {
-            ReflectionQuestionsView(challenge: challenge)
-                .environment(appState)
+            ReflectionQuestionsView(challenge: challenge) {
+                finish()
+            }
+            .environment(appState)
         }
     }
 
@@ -98,18 +102,26 @@ struct ChallengeDetailView: View {
     private var challengeContent: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(spacing: 8) {
-                Image(systemName: tree.symbol)
-                    .font(.system(size: 36, weight: .semibold))
+                Image(systemName: challenge.symbol)
+                    .font(.system(size: 34, weight: .semibold))
                     .foregroundStyle(tree.tint)
                     .frame(width: 76, height: 76)
-                    .background(Color.white, in: Circle())
+                    .background(Color.sproutCard, in: Circle())
                 Text(challenge.title)
                     .font(.sprout(26, .bold))
                     .foregroundStyle(Color.sproutInk)
                     .multilineTextAlignment(.center)
-                Text("\(tree.title) · \(ChallengeLogic.label(for: challenge.level)) · \(challenge.minutes) min")
-                    .font(.sprout(13, .bold))
-                    .foregroundStyle(Color.sproutMuted)
+                HStack(spacing: 6) {
+                    Text(tree.title)
+                        .font(.sprout(13, .bold))
+                        .foregroundStyle(Color.sproutMuted)
+                    LevelBadge(level: challenge.level)
+                    if challenge.usesTimer {
+                        Text("\(challenge.minutes) min")
+                            .font(.sprout(13, .bold))
+                            .foregroundStyle(Color.sproutMuted)
+                    }
+                }
                 if appState.isDoneToday(challenge) {
                     Label("Done today", systemImage: "checkmark.circle.fill")
                         .font(.sprout(13, .heavy))
@@ -158,7 +170,11 @@ struct ChallengeDetailView: View {
             }
             .card()
 
-            timerCard
+            if challenge.usesTimer {
+                timerCard
+            } else {
+                doneCard
+            }
         }
     }
 
@@ -215,6 +231,23 @@ struct ChallengeDetailView: View {
         .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 24))
     }
 
+    // MARK: - No timer needed
+
+    private var doneCard: some View {
+        VStack(spacing: 12) {
+            Text("No timer needed. Do it whenever suits you today.")
+                .font(.sprout(14, .semibold))
+                .foregroundStyle(Color.sproutMuted)
+                .multilineTextAlignment(.center)
+            PillButton(title: "I did it", systemImage: "checkmark", fullWidth: true) {
+                completeChallenge()
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity)
+        .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 24))
+    }
+
     // MARK: - Completion
 
     private var completionContent: some View {
@@ -260,8 +293,8 @@ struct ChallengeDetailView: View {
                 PillButton(title: "Reflect now", fullWidth: true) {
                     showReflection = true
                 }
-                Button("Back to challenges") {
-                    dismiss()
+                Button("Done") {
+                    finish()
                 }
                 .font(.sprout(14, .heavy))
                 .foregroundStyle(Color.sproutGreenDark)
@@ -280,6 +313,15 @@ struct ChallengeDetailView: View {
     }
 
     // MARK: - Helpers
+
+    /// Closes this screen (and any screen that opened it, if asked).
+    private func finish() {
+        if let onFinished {
+            onFinished()
+        } else {
+            dismiss()
+        }
+    }
 
     private func sectionTitle(_ text: String) -> some View {
         Text(text)

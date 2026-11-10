@@ -93,6 +93,37 @@ enum LearnContent {
             sourceURL: "https://www.sleephealthfoundation.org.au/tips-for-a-good-night-s-sleep.html"
         ),
 
+        LearnTopic(
+            id: UUID(uuidString: "B5075EAA-42E9-4005-9A88-0D1C4CA145F0")!,
+            tree: .physical,
+            title: "Quick desk stretches",
+            summary: "A minute of gentle stretching can ease stiff shoulders after a long lecture.",
+            details: [
+                "Roll your shoulders back slowly a few times.",
+                "Reach both arms up, then gently lean to each side.",
+                "Keep it comfortable. Stop if anything hurts."
+            ],
+            tryThis: "Stretch for one minute when your next class ends.",
+            minutes: 1,
+            sourceName: nil,
+            sourceURL: nil
+        ),
+        LearnTopic(
+            id: UUID(uuidString: "F30A3285-6944-4213-B530-BAD8F7C4894B")!,
+            tree: .physical,
+            title: "Snacks that keep you going",
+            summary: "Long study days are easier when you plan a snack instead of skipping food.",
+            details: [
+                "Pack something simple, like fruit, nuts or yoghurt, before you leave.",
+                "Eating something small between classes can stop you running on empty.",
+                "Pair it with water and a short walk to the kitchen or café."
+            ],
+            tryThis: "Put one snack in your bag for tomorrow.",
+            minutes: 1,
+            sourceName: nil,
+            sourceURL: nil
+        ),
+
         // MARK: Mental
 
         LearnTopic(
@@ -143,6 +174,37 @@ enum LearnContent {
             sourceURL: "https://www.sleephealthfoundation.org.au/tips-for-a-good-night-s-sleep.html"
         ),
 
+        LearnTopic(
+            id: UUID(uuidString: "5C259172-8FF6-4287-9901-8127E4139E28")!,
+            tree: .mental,
+            title: "One thing at a time",
+            summary: "Switching between tasks can make study feel harder. Focusing on one thing helps.",
+            details: [
+                "Pick one task and close the tabs you don’t need for it.",
+                "Put your phone face down or in another room for a short block.",
+                "When the block ends, take a real break before the next task."
+            ],
+            tryThis: "Choose one task and work on only that for 15 minutes.",
+            minutes: 2,
+            sourceName: nil,
+            sourceURL: nil
+        ),
+        LearnTopic(
+            id: UUID(uuidString: "66312FED-9C07-4A4A-8E17-7E088EE45C14")!,
+            tree: .mental,
+            title: "Noticing the good bits",
+            summary: "Ending the day by noticing small good moments is a simple way to reflect.",
+            details: [
+                "Think of three things that went okay today, even tiny ones.",
+                "Write them down or just say them to yourself.",
+                "On hard days, “I got through it” counts too."
+            ],
+            tryThis: "Tonight, write down three good things from your day.",
+            minutes: 1,
+            sourceName: nil,
+            sourceURL: nil
+        ),
+
         // MARK: Social
 
         LearnTopic(
@@ -189,6 +251,36 @@ enum LearnContent {
             ],
             tryThis: "Look up one club or event this week that matches something you enjoy.",
             minutes: 2,
+            sourceName: nil,
+            sourceURL: nil
+        ),
+        LearnTopic(
+            id: UUID(uuidString: "6360039C-494D-49F5-90C3-F9FDEDAC5A58")!,
+            tree: .social,
+            title: "Being a good listener",
+            summary: "Listening well is one of the easiest ways to feel closer to someone.",
+            details: [
+                "Put your phone away while the other person is talking.",
+                "Ask a follow-up question about what they just said.",
+                "You don’t need to fix anything. Being there is enough."
+            ],
+            tryThis: "In your next chat, ask one follow-up question.",
+            minutes: 1,
+            sourceName: nil,
+            sourceURL: nil
+        ),
+        LearnTopic(
+            id: UUID(uuidString: "A97BE211-7285-4714-B0DA-340BAF39C9A6")!,
+            tree: .social,
+            title: "Asking for help",
+            summary: "Reaching out when things feel like a lot is a strength, not a weakness.",
+            details: [
+                "Start small: a friend, a classmate or someone you trust.",
+                "You can say something simple, like “Can I talk to you about something?”",
+                "Your uni also has support services you can contact."
+            ],
+            tryThis: "Save one person’s number you could message on a hard day.",
+            minutes: 1,
             sourceName: nil,
             sourceURL: nil
         ),

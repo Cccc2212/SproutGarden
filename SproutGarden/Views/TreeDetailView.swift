@@ -39,7 +39,7 @@ struct TreeDetailView: View {
                         .font(.system(size: 18, weight: .semibold))
                         .foregroundStyle(tree.tint)
                         .frame(width: 42, height: 42)
-                        .background(Color.white, in: Circle())
+                        .background(Color.sproutCard, in: Circle())
                 }
                 .accessibilityLabel("Back")
 
@@ -107,26 +107,25 @@ struct TreeDetailView: View {
                     .font(.sprout(18, .heavy))
                     .foregroundStyle(Color.sproutInk)
                 Spacer()
-                Text("\(growth.points) / \(GrowthLogic.pointsToBloom)")
+                Text("\(growth.points) / \(growth.target)")
                     .font(.sprout(14, .heavy))
                     .foregroundStyle(tree.tint)
             }
 
-            ProgressView(value: Double(growth.points), total: Double(GrowthLogic.pointsToBloom))
-                .tint(tree.tint)
+            GrowthBar(progress: growth.progress, tint: tree.tint, height: 9)
 
             Group {
                 if let left = growth.pointsToNextStage, let next = growth.stage.next {
                     Text("\(left) more points to become a \(next.name).")
                 } else {
-                    Text("Fully grown! It’s been added to your trees grown total, and a new seed is ready.")
+                    Text("Fully grown! It stays in bloom until the week ends, and it’s been added to your total trees.")
                 }
             }
             .font(.sprout(13, .semibold))
             .foregroundStyle(Color.sproutMuted)
 
             CollapsibleSection("How growth works") {
-                Text("Learn (+\(GrowthLogic.guidePoints)), do a challenge (+\(GrowthLogic.challengePoints)) or reflect (+\(GrowthLogic.reflectionPoints)). At \(GrowthLogic.pointsToBloom) points it blooms and counts towards trees grown. Trees start fresh each week.")
+                Text("Learn (+\(GrowthLogic.guidePoints)), do a challenge (+\(GrowthLogic.challengePoints)) or reflect (+\(GrowthLogic.reflectionPoints)). This week a tree needs \(growth.target) points to bloom. Once it blooms it stays full and adds 1 to your total trees. Every week trees start fresh, and the target goes up by \(GrowthLogic.weeklyIncrease) (up to \(GrowthLogic.maxTarget)), so it gets a little harder as you grow.")
                     .font(.sprout(13, .semibold))
                     .foregroundStyle(Color.sproutMuted)
                     .fixedSize(horizontal: false, vertical: true)

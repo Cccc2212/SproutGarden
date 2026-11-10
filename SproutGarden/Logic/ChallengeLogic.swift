@@ -34,7 +34,7 @@ enum ChallengeLogic {
             tree: tree,
             level: level,
             title: title.trimmingCharacters(in: .whitespacesAndNewlines),
-            minutes: max(1, minutes),
+            minutes: max(0, minutes),   // 0 = no timer
             why: why,
             steps: steps,
             isCustom: true

@@ -8,18 +8,27 @@ struct CreateChallengeView: View {
     @Environment(AppState.self) private var appState
 
     private enum Field: Hashable {
-        case title, why, step(Int)
+        case title, why, minutes, step(Int)
     }
 
     @State private var title = ""
     @State private var tree: TreeKind = .physical
     @State private var level: Level = .easy
+    @State private var hasTime = true
     @State private var minutes = 5
+    @State private var isCustomTime = false
+    @State private var customMinutes = 15
     @State private var why = ""
     @State private var steps: [String] = ["", ""]
     @FocusState private var focus: Field?
 
-    private let quickMinutes = [1, 2, 5, 10, 15, 20, 30]
+    private let quickMinutes = [1, 2, 3, 5, 10]
+
+    /// 0 means no timer.
+    private var chosenMinutes: Int {
+        guard hasTime else { return 0 }
+        return isCustomTime ? min(max(customMinutes, 1), 180) : minutes
+    }
 
     private var cleanTitle: String {
         title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -92,19 +101,49 @@ struct CreateChallengeView: View {
                     }
 
                     // Time
-                    field("How long? \(minutes) min") {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(quickMinutes, id: \.self) { value in
-                                    ChipView(title: "\(value) min", isSelected: minutes == value) {
-                                        minutes = value
+                    VStack(alignment: .leading, spacing: 10) {
+                        Toggle(isOn: $hasTime.animation()) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Add a timer")
+                                    .font(.sprout(16, .heavy))
+                                    .foregroundStyle(Color.sproutInk)
+                                Text("Turn off for things you just do, like drinking water.")
+                                    .font(.sprout(12, .semibold))
+                                    .foregroundStyle(Color.sproutMuted)
+                            }
+                        }
+                        .tint(Color.sproutGreen)
+
+                        if hasTime {
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    ForEach(quickMinutes, id: \.self) { value in
+                                        ChipView(title: "\(value) min", isSelected: !isCustomTime && minutes == value) {
+                                            isCustomTime = false
+                                            minutes = value
+                                            focus = nil
+                                        }
+                                    }
+                                    ChipView(title: isCustomTime ? "Custom: \(chosenMinutes) min" : "Custom", isSelected: isCustomTime) {
+                                        isCustomTime = true
+                                        focus = .minutes
                                     }
                                 }
                             }
+                            if isCustomTime {
+                                HStack(spacing: 8) {
+                                    TextField("Minutes", value: $customMinutes, format: .number)
+                                        .keyboardType(.numberPad)
+                                        .font(.sprout(16, .semibold))
+                                        .focused($focus, equals: .minutes)
+                                        .frame(width: 80)
+                                        .inputBox()
+                                    Text("minutes")
+                                        .font(.sprout(15, .semibold))
+                                        .foregroundStyle(Color.sproutMuted)
+                                }
+                            }
                         }
-                        Stepper("Exactly \(minutes) min", value: $minutes, in: 1...120)
-                            .font(.sprout(15, .semibold))
-                            .inputBox()
                     }
 
                     // Why
@@ -168,7 +207,7 @@ struct CreateChallengeView: View {
                                 tree: tree,
                                 level: level,
                                 title: cleanTitle.isEmpty ? "Your challenge" : cleanTitle,
-                                minutes: minutes,
+                                minutes: chosenMinutes,
                                 why: why,
                                 steps: cleanSteps
                             )
@@ -209,7 +248,7 @@ struct CreateChallengeView: View {
             title: cleanTitle,
             tree: tree,
             level: level,
-            minutes: minutes,
+            minutes: chosenMinutes,
             why: reason.isEmpty ? "A small step for your wellbeing." : reason,
             steps: cleanSteps
         )
