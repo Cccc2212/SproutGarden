@@ -96,7 +96,7 @@ struct CheckInView: View {
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(Color.sproutGreenDark)
                         .frame(width: 42, height: 42)
-                        .background(Color.white, in: Circle())
+                        .background(Color.sproutCard, in: Circle())
                 }
                 .accessibilityLabel("Close")
                 Spacer()

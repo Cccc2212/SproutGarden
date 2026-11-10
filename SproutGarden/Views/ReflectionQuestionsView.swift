@@ -9,12 +9,15 @@ struct ReflectionQuestionsView: View {
 
     /// The challenge being reflected on. nil = a general reflection.
     var challenge: Challenge? = nil
+    /// Called after saving. If set, the screen that opened this closes too.
+    var onSaved: (() -> Void)? = nil
 
     @State private var feel: Feel?
     @State private var helped: Helped?
     @State private var again: Again?
     @State private var note = ""
     @State private var saved = false
+    @State private var loaded = false
     @FocusState private var noteFocused: Bool
 
     private let feelColumns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
@@ -31,6 +34,14 @@ struct ReflectionQuestionsView: View {
                             Text("After “\(challenge.title)”")
                                 .font(.sprout(15, .semibold))
                                 .foregroundStyle(Color.sproutMuted)
+                        }
+                        if appState.todaysReflection != nil && !saved {
+                            Label("You’ve reflected today. Saving will update it, not add a new one.", systemImage: "pencil.circle.fill")
+                                .font(.sprout(13, .bold))
+                                .foregroundStyle(Color.sproutGreenDark)
+                                .padding(10)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(Color.sproutGreenSoft, in: RoundedRectangle(cornerRadius: 12))
                         }
                     }
 
@@ -83,7 +94,7 @@ struct ReflectionQuestionsView: View {
 
                     if saved {
                         Label(
-                            challenge == nil ? "Saved" : "Saved! +\(GrowthLogic.reflectionPoints) points",
+                            challenge == nil ? "Saved" : "Saved! Your tree grew a little",
                             systemImage: "checkmark.circle.fill"
                         )
                         .font(.sprout(16, .heavy))
@@ -101,6 +112,7 @@ struct ReflectionQuestionsView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Color.sproutCream)
+            .onAppear(perform: loadToday)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(saved ? "Done" : "Skip") { dismiss() }
@@ -131,11 +143,21 @@ struct ReflectionQuestionsView: View {
     }
 
     private func chips<Option: Hashable>(_ options: [Option], selection: Option?, label: @escaping (Option) -> String, pick: @escaping (Option) -> Void) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], alignment: .leading, spacing: 8) {
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: options.count > 3 ? 2 : options.count)
+        return LazyVGrid(columns: columns, spacing: 8) {
             ForEach(options, id: \.self) { option in
-                ChipView(title: label(option), isSelected: selection == option) {
+                let isOn = selection == option
+                Button {
                     pick(option)
+                } label: {
+                    Text(label(option))
+                        .font(.sprout(14, .bold))
+                        .foregroundStyle(isOn ? Color.white : Color.sproutGreenDark)
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .background(isOn ? Color.sproutGreen : Color.sproutChip, in: Capsule())
                 }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isOn ? .isSelected : [])
             }
         }
     }
@@ -151,6 +173,27 @@ struct ReflectionQuestionsView: View {
             note: note
         )
         withAnimation { saved = true }
+        // Close automatically after a moment, so there's no extra tap
+        Task {
+            try? await Task.sleep(for: .seconds(0.8))
+            if let onSaved {
+                onSaved()
+            } else {
+                dismiss()
+            }
+        }
+    }
+
+    /// Fill in today's reflection so it can be edited.
+    private func loadToday() {
+        guard !loaded else { return }
+        loaded = true
+        if let today = appState.todaysReflection {
+            feel = today.feel
+            helped = today.helped
+            again = today.again
+            note = today.note
+        }
     }
 }
 

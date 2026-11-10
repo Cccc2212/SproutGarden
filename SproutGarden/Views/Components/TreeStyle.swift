@@ -23,27 +23,27 @@ extension TreeKind {
     /// Text and accent colour.
     var tint: Color {
         switch self {
-        case .physical: return Color(sproutHex: 0x587B3D)
-        case .mental: return Color(sproutHex: 0xB66D86)
-        case .social: return Color(sproutHex: 0x4F84A3)
+        case .physical: return Color(light: 0x587B3D, dark: 0xA3C981)
+        case .mental: return Color(light: 0xB66D86, dark: 0xE7A6BB)
+        case .social: return Color(light: 0x4F84A3, dark: 0x92C0DB)
         }
     }
 
     /// Soft page / card background.
     var background: Color {
         switch self {
-        case .physical: return Color(sproutHex: 0xE6EFD6)
-        case .mental: return Color(sproutHex: 0xF8E4EA)
-        case .social: return Color(sproutHex: 0xDDEBF3)
+        case .physical: return Color(light: 0xE6EFD6, dark: 0x222A1C)
+        case .mental: return Color(light: 0xF8E4EA, dark: 0x2D2227)
+        case .social: return Color(light: 0xDDEBF3, dark: 0x1E2830)
         }
     }
 
     /// Deeper shade for cards that sit on the tree background (guides), so they don't blend in.
     var cardColor: Color {
         switch self {
-        case .physical: return Color(sproutHex: 0xD2E3B6)
-        case .mental: return Color(sproutHex: 0xF2CAD6)
-        case .social: return Color(sproutHex: 0xC3DCEB)
+        case .physical: return Color(light: 0xD2E3B6, dark: 0x30402A)
+        case .mental: return Color(light: 0xF2CAD6, dark: 0x45303A)
+        case .social: return Color(light: 0xC3DCEB, dark: 0x2A3B48)
         }
     }
 
@@ -53,5 +53,27 @@ extension TreeKind {
         case .mental: return "brain.head.profile"
         case .social: return "person.2.fill"
         }
+    }
+}
+
+/// A rounded progress bar. Used under each tree (always visible, even on a plain button).
+struct GrowthBar: View {
+    var progress: Double
+    var tint: Color
+    var height: CGFloat = 7
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.sproutBarTrack)
+                Capsule()
+                    .fill(tint)
+                    .frame(width: max(progress > 0 ? height : 0, geo.size.width * min(max(progress, 0), 1)))
+            }
+        }
+        .frame(height: height)
+        .animation(.easeOut(duration: 0.4), value: progress)
+        .accessibilityElement()
+        .accessibilityValue("\(Int(min(max(progress, 0), 1) * 100)) percent")
     }
 }

@@ -11,6 +11,7 @@ struct ReflectView: View {
     @State private var showAllReflections = false
     @State private var showMonths = false
     @State private var savedMessage = false
+    @State private var loadedToday = false
     @FocusState private var noteFocused: Bool
 
     private let feelColumns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
@@ -32,6 +33,7 @@ struct ReflectView: View {
                 SproutHeader(title: "Reflect")
             }
             .toolbar(.hidden, for: .navigationBar)
+            .onAppear(perform: loadToday)
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
@@ -121,6 +123,15 @@ struct ReflectView: View {
                 .font(.sprout(19, .heavy))
                 .foregroundStyle(Color.sproutInk)
 
+            if appState.todaysReflection != nil {
+                Label("You’ve reflected today. Saving again will update it, not add a new one.", systemImage: "pencil.circle.fill")
+                    .font(.sprout(13, .bold))
+                    .foregroundStyle(Color.sproutGreenDark)
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.sproutGreenSoft, in: RoundedRectangle(cornerRadius: 12))
+            }
+
             LazyVGrid(columns: feelColumns, spacing: 10) {
                 ForEach(Feel.allCases, id: \.self) { option in
                     Button {
@@ -177,7 +188,7 @@ struct ReflectView: View {
                 }
             }
 
-            PillButton(title: "Save reflection", fullWidth: true) {
+            PillButton(title: appState.todaysReflection == nil ? "Save reflection" : "Update today’s reflection", fullWidth: true) {
                 save()
             }
             .opacity(canSave ? 1 : 0.45)
@@ -264,16 +275,25 @@ struct ReflectView: View {
 
     private func save() {
         noteFocused = false
+        let existing = appState.todaysReflection
         appState.reflect(
             on: nil,
-            feel: feel ?? .notSure,
-            helped: .notSure,
-            again: .maybe,
+            feel: feel ?? existing?.feel ?? .notSure,
+            helped: existing?.helped ?? .notSure,
+            again: existing?.again ?? .maybe,
             note: note
         )
-        feel = nil
-        note = ""
         withAnimation { savedMessage = true }
+    }
+
+    /// Fill in today's reflection so it can be edited.
+    private func loadToday() {
+        guard !loadedToday else { return }
+        loadedToday = true
+        if let today = appState.todaysReflection {
+            feel = today.feel
+            note = today.note
+        }
     }
 }
 

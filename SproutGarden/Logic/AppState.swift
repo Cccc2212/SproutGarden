@@ -113,6 +113,9 @@ final class AppState {
         return saved!
     }
 
+    /// Today's reflection, if there is one (there's only ever one per day).
+    var todaysReflection: Reflection? { ReflectionLogic.todays(in: data) }
+
     func recentReflections(limit: Int? = nil) -> [Reflection] {
         ReflectionLogic.recent(in: data, limit: limit)
     }

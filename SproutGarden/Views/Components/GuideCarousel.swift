@@ -9,14 +9,24 @@ struct GuideCarousel: View {
 
     @State private var openTopic: LearnTopic?
 
+    /// New topics first; ones already learned this week move to the end, greyed out.
+    private var orderedTopics: [LearnTopic] {
+        let new = topics.filter { !appState.hasLearnedThisWeek($0) }
+        let learned = topics.filter { appState.hasLearnedThisWeek($0) }
+        return new + learned
+    }
+
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(alignment: .top, spacing: 12) {
-                ForEach(topics) { topic in
+                ForEach(orderedTopics) { topic in
+                    let learned = appState.hasLearnedThisWeek(topic)
                     Button {
                         openTopic = topic
                     } label: {
-                        GuideCard(topic: topic, learned: appState.hasLearnedThisWeek(topic))
+                        GuideCard(topic: topic, learned: learned)
+                            .saturation(learned ? 0 : 1)
+                            .opacity(learned ? 0.55 : 1)
                     }
                     .buttonStyle(.plain)
                 }
