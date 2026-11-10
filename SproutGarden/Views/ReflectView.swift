@@ -77,7 +77,7 @@ struct ReflectView: View {
                     .padding(.vertical, 6)
                     .background(isToday ? Color.sproutGreenSoft : Color.clear, in: RoundedRectangle(cornerRadius: 12))
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(day.date.formatted(.dateTime.weekday(.wide)) + ", " + (day.feel.map { ReflectionLogic.label(for: $0) } ?? day.mood.map { CheckInLogic.label(for: $0) } ?? "nothing logged"))
+                    .accessibilityLabel(dayLabel(date: day.date, feel: day.feel, mood: day.mood))
                 }
             }
 
@@ -112,6 +112,13 @@ struct ReflectView: View {
         .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color.sproutBorder, lineWidth: 1))
     }
 
+    private func dayLabel(date: Date, feel: Feel?, mood: Mood?) -> String {
+        let weekday = date.formatted(.dateTime.weekday(.wide))
+        if let feel { return weekday + ", " + ReflectionLogic.label(for: feel) }
+        if let mood { return weekday + ", " + CheckInLogic.label(for: mood) }
+        return weekday + ", nothing logged"
+    }
+
     // MARK: - Today's reflection
 
     private var todayCard: some View {
@@ -133,6 +140,22 @@ struct ReflectView: View {
                     .background(Color.sproutGreenSoft, in: RoundedRectangle(cornerRadius: 12))
             }
 
+            feelGrid
+
+            // The note and save button open once a feeling is picked
+            if feel != nil {
+                noteSection
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .padding(16)
+        .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 22))
+        .animation(.easeInOut(duration: 0.3), value: feel)
+        .sensoryFeedback(.selection, trigger: feel)
+        .sensoryFeedback(.success, trigger: savedMessage) { _, done in done }
+    }
+
+    private var feelGrid: some View {
             LazyVGrid(columns: feelColumns, spacing: 10) {
                 ForEach(Feel.allCases, id: \.self) { option in
                     Button {
@@ -153,9 +176,9 @@ struct ReflectView: View {
                     .accessibilityAddTraits(feel == option ? .isSelected : [])
                 }
             }
+    }
 
-            // The note and save button open once a feeling is picked
-            if feel != nil {
+    private var noteSection: some View {
             VStack(alignment: .leading, spacing: 14) {
             Text("What made you feel this way?")
                 .font(.sprout(15, .heavy))
@@ -207,14 +230,6 @@ struct ReflectView: View {
                 }
             }
             }
-            .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-        }
-        .padding(16)
-        .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 22))
-        .animation(.easeInOut(duration: 0.3), value: feel)
-        .sensoryFeedback(.selection, trigger: feel)
-        .sensoryFeedback(.success, trigger: savedMessage) { _, done in done }
     }
 
     // MARK: - Recent reflections
