@@ -1,4 +1,3 @@
-
 import SwiftUI
 
 // MARK: - Tree Detail View
@@ -6,446 +5,165 @@ import SwiftUI
 struct TreeDetailView: View {
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppState.self) private var appState
 
     var treeIndex: Int = 0
 
     @State private var showGrowthInfo = false
-    @State private var showGuide = false
+    @State private var openChallenge: Challenge?
 
-    // MARK: - Colours
-
-    private let forestGreen = Color(
-        red: 88.0 / 255,
-        green: 123.0 / 255,
-        blue: 61.0 / 255
-    )
-
-    private let warmCream = Color(
-        red: 247.0 / 255,
-        green: 243.0 / 255,
-        blue: 233.0 / 255
-    )
-
-    private let lightGreen = Color(
-        red: 220.0 / 255,
-        green: 233.0 / 255,
-        blue: 197.0 / 255
-    )
-
-    // MARK: - Tree Data (UI Demo)
-
-    private var treeName: String {
-        switch treeIndex {
-        case 0: return "Physical wellbeing"
-        case 1: return "Mental wellbeing"
-        default: return "Social wellbeing"
-        }
-    }
-
-    private var treeDescription: String {
-        switch treeIndex {
-        case 0:
-            return "Moving, drinking water and resting well."
-        case 1:
-            return "Taking care of your mind and emotions."
-        default:
-            return "Building meaningful connections."
-        }
-    }
-
-    private var points: Int {
-        switch treeIndex {
-        case 0: return 25
-        case 1: return 15
-        default: return 5
-        }
-    }
-
-    private var kind: TreeKind {
+    private var tree: TreeKind {
         TreeKind.allCases[min(max(treeIndex, 0), 2)]
     }
 
-    /// Growth from the points, using the rules in Logic/GrowthLogic.swift
-    /// (Seed 0, Sprout 15, Sapling 45, Blooming 90).
-    private var growth: TreeGrowth {
-        TreeGrowth(tree: kind, learningPoints: points, practicePoints: 0, reflectionPoints: 0)
-    }
-
-    private var stage: Int {
-        growth.stage.rawValue
-    }
-
-    private var treeStatus: String {
-        growth.stage.name
-    }
-
-    private var pointsToNextStage: Int {
-        growth.pointsToNextStage ?? 0
-    }
-
-    private var nextStageName: String {
-        growth.stage.next?.name ?? ""
-    }
-
-    private var isFullyGrown: Bool {
-        growth.stage.next == nil
-    }
-
-    private var progress: Double {
-        growth.progressToNextStage
-    }
-
-    private var guideTitle: String {
-        switch treeIndex {
-        case 0:
-            return "Why moving helps your wellbeing"
-        case 1:
-            return "Why taking breaks matters"
-        default:
-            return "Why connection matters"
-        }
-    }
-
-    private var guideText: String {
-        switch treeIndex {
-        case 0:
-            return "Small amounts of movement throughout the day can support your physical health. You can begin with a short walk, gentle stretching or another activity that feels comfortable."
-        case 1:
-            return "Taking short breaks can help you step away from demanding tasks and give yourself time to recharge. Try a gentle breathing exercise or a quiet moment."
-        default:
-            return "Social connection can support your sense of belonging. Small actions, like checking in with a friend or having a conversation, can help you maintain relationships."
-        }
-    }
-
-    // MARK: - Main View
-
     var body: some View {
+        let growth = appState.growth(for: tree)
 
-        ZStack {
-
-            warmCream.ignoresSafeArea()
-
-            ScrollView {
-
-                VStack(alignment: .leading, spacing: 20) {
-
-                    // MARK: - Back Button
-
-                    HStack {
-
-                        Button {
-                            dismiss()
-                        } label: {
-                            Image(systemName: "chevron.left")
-                                .font(.system(
-                                    size: 18,
-                                    weight: .semibold
-                                ))
-                                .foregroundStyle(forestGreen)
-                                .frame(width: 42, height: 42)
-                                .background(Color.white)
-                                .clipShape(Circle())
-                        }
-
-                        Spacer()
-
-                        Text("WELLBEING CATEGORY")
-                            .font(.system(
-                                size: 11,
-                                weight: .bold
-                            ))
-                            .tracking(1)
-                            .foregroundStyle(forestGreen)
-
-                        Spacer()
-
-                        Color.clear
-                            .frame(width: 42, height: 42)
-                    }
-
-                    // MARK: - Tree Header
-
-                    HStack(spacing: 16) {
-
-                        TreeView(kind: kind, stage: stage, width: 84)
-                            .growthPop(trigger: stage)
-                            .treeSway()
-                            .frame(width: 100, height: 120)
-                            .background(lightGreen)
-                            .clipShape(
-                                RoundedRectangle(cornerRadius: 22)
-                            )
-
-                        VStack(alignment: .leading, spacing: 8) {
-
-                            Text(treeName)
-                                .font(.system(
-                                    size: 23,
-                                    weight: .bold
-                                ))
-                                .foregroundStyle(forestGreen)
-
-                            Text(treeStatus)
-                                .font(.system(
-                                    size: 13,
-                                    weight: .semibold
-                                ))
-                                .foregroundStyle(forestGreen)
-
-                            Text(treeDescription)
-                                .font(.system(size: 12))
-                                .foregroundStyle(.gray)
-                        }
-                    }
-                    .padding(16)
-                    .background(Color.white)
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: 22)
-                    )
-
-                    // MARK: - Growth Progress
-
-                    VStack(alignment: .leading, spacing: 14) {
-
-                        HStack {
-
-                            Text("Growth progress")
-                                .font(.system(
-                                    size: 18,
-                                    weight: .bold
-                                ))
-                                .foregroundStyle(forestGreen)
-
-                            Spacer()
-
-                            Text("\(points) points")
-                                .font(.system(
-                                    size: 13,
-                                    weight: .semibold
-                                ))
-                                .foregroundStyle(forestGreen)
-                        }
-
-                        ProgressView(value: progress)
-                            .tint(forestGreen)
-
-                        if isFullyGrown {
-                            Text("Your tree is blooming!")
-                                .font(.system(size: 12))
-                                .foregroundStyle(.gray)
-                        } else {
-                            Text(
-                                "\(pointsToNextStage) more points to become a \(nextStageName)."
-                            )
-                            .font(.system(size: 12))
-                            .foregroundStyle(.gray)
-                        }
-
-                        Divider()
-
-                        // MARK: - Expandable Growth Info
-
-                        Button {
-                            withAnimation(.easeInOut) {
-                                showGrowthInfo.toggle()
-                            }
-                        } label: {
-
-                            HStack {
-
-                                Text("How growth works")
-                                    .font(.system(
-                                        size: 14,
-                                        weight: .semibold
-                                    ))
-                                    .foregroundStyle(forestGreen)
-
-                                Spacer()
-
-                                Image(
-                                    systemName: showGrowthInfo
-                                    ? "chevron.up"
-                                    : "chevron.down"
-                                )
-                                .foregroundStyle(forestGreen)
-                            }
-                        }
-                        .buttonStyle(.plain)
-
-                        if showGrowthInfo {
-
-                            HStack(spacing: 8) {
-
-                                pointBox(
-                                    title: "LEARNING",
-                                    value: "+20"
-                                )
-
-                                pointBox(
-                                    title: "PRACTICE",
-                                    value: "+10"
-                                )
-
-                                pointBox(
-                                    title: "REFLECTION",
-                                    value: "+5"
-                                )
-                            }
-
-                            Text(
-                                "Growth shows your learning and practice, not a wellbeing score. Your tree never loses points."
-                            )
-                            .font(.system(size: 12))
-                            .foregroundStyle(.gray)
-                            .fixedSize(
-                                horizontal: false,
-                                vertical: true
-                            )
-                        }
-                    }
-                    .padding(18)
-                    .background(Color.white)
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: 22)
-                    )
-
-                    // MARK: - Read Guide
-
-                    VStack(alignment: .leading, spacing: 14) {
-
-                        Text("Suggested learning")
-                            .font(.system(
-                                size: 18,
-                                weight: .bold
-                            ))
-                            .foregroundStyle(forestGreen)
-
-                        Text(guideTitle)
-                            .font(.system(
-                                size: 15,
-                                weight: .semibold
-                            ))
-                            .foregroundStyle(forestGreen)
-
-                        Text("Learn something small for your wellbeing.")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.gray)
-
-                        Button {
-                            showGuide = true
-                        } label: {
-
-                            Text("Read the guide")
-                                .font(.system(
-                                    size: 14,
-                                    weight: .semibold
-                                ))
-                                .foregroundStyle(.white)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 13)
-                                .background(forestGreen)
-                                .clipShape(Capsule())
-                        }
-                    }
-                    .padding(18)
-                    .background(lightGreen.opacity(0.6))
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: 22)
-                    )
-
-                    Spacer(minLength: 20)
-                }
-                .padding(18)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                header(growth)
+                progressCard(growth)
+                learnSection
+                challengesSection
             }
+            .padding(16)
+            .padding(.bottom, 20)
         }
-        .navigationBarBackButtonHidden(true)
-
-        // MARK: - Guide Sheet
-
-        .sheet(isPresented: $showGuide) {
-
-            NavigationStack {
-
-                ZStack {
-
-                    warmCream.ignoresSafeArea()
-
-                    ScrollView {
-
-                        VStack(alignment: .leading, spacing: 18) {
-
-                            Text("🌱")
-                                .font(.system(size: 44))
-
-                            Text(guideTitle)
-                                .font(.system(
-                                    size: 26,
-                                    weight: .bold
-                                ))
-                                .foregroundStyle(forestGreen)
-
-                            Text(guideText)
-                                .font(.system(size: 16))
-                                .foregroundStyle(.secondary)
-                                .fixedSize(
-                                    horizontal: false,
-                                    vertical: true
-                                )
-
-                            Text("Small steps count.")
-                                .font(.system(
-                                    size: 15,
-                                    weight: .semibold
-                                ))
-                                .foregroundStyle(forestGreen)
-                        }
-                        .padding(24)
-                    }
+        .background(tree.background.ignoresSafeArea())
+        .safeAreaInset(edge: .top, spacing: 0) {
+            HStack {
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(tree.tint)
+                        .frame(width: 42, height: 42)
+                        .background(Color.white, in: Circle())
                 }
-                .toolbar {
+                .accessibilityLabel("Back")
 
-                    ToolbarItem(
-                        placement: .topBarTrailing
-                    ) {
-                        Button("Done") {
-                            showGuide = false
-                        }
-                        .foregroundStyle(forestGreen)
-                    }
-                }
+                Spacer()
+
+                Text(tree.title.uppercased())
+                    .font(.sprout(12, .heavy))
+                    .tracking(1)
+                    .foregroundStyle(tree.tint)
+
+                Spacer()
+
+                Color.clear.frame(width: 42, height: 42)
             }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .background(tree.background.ignoresSafeArea(edges: .top))
+        }
+        .toolbar(.hidden, for: .navigationBar)
+        .sheet(item: $openChallenge) { challenge in
+            ChallengeDetailView(challenge: challenge)
+                .environment(appState)
         }
     }
 
-    // MARK: - Points Box
+    // MARK: - Header
 
-    private func pointBox(
-        title: String,
-        value: String
-    ) -> some View {
+    private func header(_ growth: TreeGrowth) -> some View {
+        HStack(spacing: 16) {
+            TreeView(kind: tree, stage: growth.stage.rawValue, width: 96)
+                .growthPop(trigger: growth.stage.rawValue)
+                .treeSway()
+                .frame(width: 112, height: 132)
+                .background(tree.background, in: RoundedRectangle(cornerRadius: 22))
 
-        VStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(tree.title)
+                    .font(.sprout(24, .bold))
+                    .foregroundStyle(tree.tint)
 
-            Text(title)
-                .font(.system(
-                    size: 9,
-                    weight: .bold
-                ))
-                .foregroundStyle(forestGreen)
+                Text(growth.stage.name)
+                    .font(.sprout(13, .heavy))
+                    .foregroundStyle(tree.tint)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(tree.background, in: Capsule())
 
-            Text(value)
-                .font(.system(
-                    size: 17,
-                    weight: .bold
-                ))
-                .foregroundStyle(forestGreen)
+                Text(tree.blurb)
+                    .font(.sprout(14, .semibold))
+                    .foregroundStyle(Color.sproutMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
-        .background(warmCream)
-        .clipShape(
-            RoundedRectangle(cornerRadius: 12)
-        )
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 24))
+    }
+
+    // MARK: - Growth progress
+
+    private func progressCard(_ growth: TreeGrowth) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("This week’s growth")
+                    .font(.sprout(18, .heavy))
+                    .foregroundStyle(Color.sproutInk)
+                Spacer()
+                Text("\(growth.points) / \(GrowthLogic.pointsToBloom)")
+                    .font(.sprout(14, .heavy))
+                    .foregroundStyle(tree.tint)
+            }
+
+            ProgressView(value: Double(growth.points), total: Double(GrowthLogic.pointsToBloom))
+                .tint(tree.tint)
+
+            Group {
+                if let left = growth.pointsToNextStage, let next = growth.stage.next {
+                    Text("\(left) more points to become a \(next.name).")
+                } else {
+                    Text("Fully grown! It’s been added to your trees grown total, and a new seed is ready.")
+                }
+            }
+            .font(.sprout(13, .semibold))
+            .foregroundStyle(Color.sproutMuted)
+
+            CollapsibleSection("How growth works") {
+                Text("Learn (+\(GrowthLogic.guidePoints)), do a challenge (+\(GrowthLogic.challengePoints)) or reflect (+\(GrowthLogic.reflectionPoints)). At \(GrowthLogic.pointsToBloom) points it blooms and counts towards trees grown. Trees start fresh each week.")
+                    .font(.sprout(13, .semibold))
+                    .foregroundStyle(Color.sproutMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(16)
+        .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 24))
+    }
+
+    // MARK: - Things to learn
+
+    private var learnSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Things to learn")
+                .font(.sprout(19, .heavy))
+                .foregroundStyle(Color.sproutInk)
+            GuideCarousel(topics: LearnContent.topics(for: tree))
+                .padding(.horizontal, -16)
+        }
+    }
+
+    // MARK: - Challenges
+
+    private var challengesSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Practise")
+                .font(.sprout(19, .heavy))
+                .foregroundStyle(Color.sproutInk)
+            ForEach(appState.challenges(for: tree)) { challenge in
+                Button {
+                    openChallenge = challenge
+                } label: {
+                    ChallengeRow(challenge: challenge, isDone: appState.isDoneToday(challenge))
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 }
 
@@ -453,6 +171,7 @@ struct TreeDetailView: View {
 
 #Preview {
     NavigationStack {
-        TreeDetailView(treeIndex: 0)
+        TreeDetailView(treeIndex: 1)
     }
+    .environment(AppState(preview: true))
 }

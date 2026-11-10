@@ -129,7 +129,19 @@ final class AppState {
 
     var habitsDueToday: [Habit] { HabitLogic.dueToday(in: data) }
 
-    // MARK: - Guides and growth
+    // MARK: - Learning and growth
+
+    /// Marks a learning topic as read. Returns the points earned (0 if already learned this week).
+    @discardableResult
+    func markLearned(_ topic: LearnTopic) -> Int {
+        var points = 0
+        update { points = GrowthLogic.markGuideRead(topic.id, in: &$0) }
+        return points
+    }
+
+    func hasLearnedThisWeek(_ topic: LearnTopic) -> Bool {
+        GrowthLogic.hasRead(topic.id, in: data)
+    }
 
     @discardableResult
     func markGuideRead(_ guide: Guide) -> Int {
@@ -142,6 +154,7 @@ final class AppState {
         GrowthLogic.hasRead(guide.id, in: data)
     }
 
+    /// This week's growth for a tree (trees start fresh every week).
     func growth(for tree: TreeKind) -> TreeGrowth {
         GrowthLogic.growth(for: tree, in: data)
     }
@@ -151,8 +164,30 @@ final class AppState {
         growth(for: tree).stage.rawValue
     }
 
+    /// Every tree fully grown so far. Unlimited, never goes down.
+    var treesGrown: Int { GrowthLogic.treesGrown(in: data) }
+
+    // MARK: - This week
+
+    func challenge(id: UUID) -> Challenge? {
+        ChallengeLogic.challenge(id: id, in: data)
+    }
+
+    /// Challenges completed this week, newest first.
+    var completionsThisWeek: [Completion] {
+        let week = GrowthLogic.week(containing: Date())
+        return data.completions
+            .filter { week.contains($0.date) }
+            .sorted { $0.date > $1.date }
+    }
+
     // MARK: - Insights
 
     var weekStrip: [DayMood] { InsightsLogic.weekStrip(in: data) }
+
+    /// The latest reflection saved on a day (for the month calendar).
+    func latestReflection(on day: Date) -> Reflection? {
+        InsightsLogic.latestReflection(on: day, in: data)
+    }
     var weeklySummary: String { InsightsLogic.summary(in: data) }
 }

@@ -1,10 +1,13 @@
 import Foundation
 
 /// One day in the Reflect week strip.
+/// Shows the day's latest reflection if there is one, otherwise its check-in mood.
 struct DayMood: Identifiable {
     let date: Date
     let mood: Mood?
+    let feel: Feel?
     var id: Date { date }
+    var isEmpty: Bool { mood == nil && feel == nil }
 }
 
 enum InsightsLogic {
@@ -12,7 +15,11 @@ enum InsightsLogic {
     /// The last 7 days, oldest first, with the mood checked in that day (if any).
     static func weekStrip(endingOn end: Date = Date(), in data: AppData) -> [DayMood] {
         SproutDate.lastDays(7, endingOn: end).map { day in
-            DayMood(date: day, mood: CheckInLogic.checkIn(on: day, in: data)?.mood)
+            DayMood(
+                date: day,
+                mood: CheckInLogic.checkIn(on: day, in: data)?.mood,
+                feel: latestReflection(on: day, in: data)?.feel
+            )
         }
     }
 
@@ -51,6 +58,13 @@ enum InsightsLogic {
             line += " \(CheckInLogic.label(for: factor)) came up most."
         }
         return line
+    }
+
+    /// The most recent reflection saved on a given day.
+    static func latestReflection(on day: Date, in data: AppData) -> Reflection? {
+        data.reflections
+            .filter { SproutDate.isSameDay($0.date, day) }
+            .max { $0.date < $1.date }
     }
 
     private static func recentCheckIns(_ days: Int, _ end: Date, _ data: AppData) -> [CheckIn] {

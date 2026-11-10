@@ -1,314 +1,114 @@
-
 import SwiftUI
 
-// MARK: - Check-in Response View
+// MARK: - Check-in Response
 
+/// Shown straight after saving a check-in: the new sky, a gentle message and one small suggestion.
 struct CheckInResponseView: View {
 
-    @Environment(\.dismiss) private var dismiss
+    @Environment(AppState.self) private var appState
 
-    // Mood received from CheckInView
-    var mood: String = "Happy"
+    var checkIn: CheckIn
+    var onDone: () -> Void = {}
 
-    // MARK: - Colours
+    @State private var openChallenge: Challenge?
 
-    private let forestGreen = Color(
-        red: 88.0 / 255,
-        green: 123.0 / 255,
-        blue: 61.0 / 255
-    )
-
-    private let warmCream = Color(
-        red: 247.0 / 255,
-        green: 243.0 / 255,
-        blue: 233.0 / 255
-    )
-
-    private let sageMist = Color(
-        red: 220.0 / 255,
-        green: 233.0 / 255,
-        blue: 197.0 / 255
-    )
-
-    // MARK: - Mood Content
-
-    private var moodTitle: String {
-
-        switch mood {
-
-        case "Happy":
-            return "Sunny in your garden"
-
-        case "Calm":
-            return "Soft sunshine today"
-
-        case "Okay":
-            return "Partly cloudy today"
-
-        case "Stressed":
-            return "A rainy day in your garden"
-
-        case "Tired":
-            return "An overcast day in your garden"
-
-        case "Down":
-            return "A quiet, cloudy day"
-
-        default:
-            return "Every feeling belongs here"
-        }
+    private var weather: Weather {
+        appState.moodWeatherOn ? WeatherLogic.weather(for: checkIn.mood) : .neutral
     }
-
-    private var moodSubtitle: String {
-
-        switch mood {
-
-        case "Happy":
-            return "Enjoy the good moment today."
-
-        case "Calm":
-            return "A steady day is worth noticing."
-
-        case "Okay":
-            return "Ordinary days are part of growing, too."
-
-        case "Stressed":
-            return "Difficult days are part of growing, too."
-
-        case "Tired":
-            return "Rest is part of growing, too."
-
-        case "Down":
-            return "Go gently. There's nothing you need to fix today."
-
-        default:
-            return "Take things at your own pace."
-        }
-    }
-
-    private var weatherIcon: String {
-
-        switch mood {
-
-        case "Happy":
-            return "sun.max.fill"
-
-        case "Calm":
-            return "sun.horizon.fill"
-
-        case "Okay":
-            return "cloud.sun.fill"
-
-        case "Stressed":
-            return "cloud.rain.fill"
-
-        case "Tired":
-            return "cloud.fill"
-
-        case "Down":
-            return "cloud.fog.fill"
-
-        default:
-            return "leaf.fill"
-        }
-    }
-
-    private var weatherColour: Color {
-
-        switch mood {
-
-        case "Happy":
-            return Color(
-                red: 232/255,
-                green: 193/255,
-                blue: 141/255
-            )
-
-        case "Calm":
-            return Color(
-                red: 250/255,
-                green: 213/255,
-                blue: 145/255
-            )
-
-        case "Okay":
-            return Color(
-                red: 174/255,
-                green: 198/255,
-                blue: 214/255
-            )
-
-        case "Stressed":
-            return Color(
-                red: 94/255,
-                green: 145/255,
-                blue: 175/255
-            )
-
-        case "Tired", "Down":
-            return Color(
-                red: 153/255,
-                green: 166/255,
-                blue: 175/255
-            )
-
-        default:
-            return forestGreen
-        }
-    }
-
-    // MARK: - Main View
 
     var body: some View {
+        let suggestion = appState.suggestion(for: checkIn)
 
-        ZStack {
+        ScrollView {
+            VStack(spacing: 20) {
 
-            warmCream.ignoresSafeArea()
-
-            VStack(spacing: 24) {
-
-                // MARK: - Header
-
-                HStack {
-
-                    Button {
-                        dismiss()
-                    } label: {
-
-                        Image(systemName: "chevron.left")
-                            .font(.system(
-                                size: 18,
-                                weight: .semibold
-                            ))
-                            .foregroundStyle(forestGreen)
-                            .frame(width: 42, height: 42)
-                            .background(Color.white)
-                            .clipShape(Circle())
-                    }
-
-                    Spacer()
-
-                    Text("DAILY CHECK-IN")
-                        .font(.system(
-                            size: 11,
-                            weight: .bold
-                        ))
-                        .tracking(1.5)
-                        .foregroundStyle(forestGreen)
-
-                    Spacer()
-
-                    Color.clear
-                        .frame(width: 42, height: 42)
-                }
-
-                Spacer()
-
-                // MARK: - Weather Illustration
-
+                // Sky
                 ZStack {
-
                     Circle()
-                        .fill(sageMist.opacity(0.65))
-                        .frame(width: 235, height: 235)
-
+                        .fill(weather.skyColor)
+                        .frame(width: 220, height: 220)
                     Circle()
-                        .stroke(
-                            forestGreen.opacity(0.15),
-                            lineWidth: 2
-                        )
-                        .frame(width: 255, height: 255)
-
-                    Image(systemName: weatherIcon)
-                        .font(.system(size: 110))
-                        .foregroundStyle(weatherColour)
-                        .symbolRenderingMode(.hierarchical)
+                        .stroke(Color.white.opacity(0.8), lineWidth: 6)
+                        .frame(width: 236, height: 236)
+                    if let icon = weather.assetName {
+                        Image(icon)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 130, height: 130)
+                    } else {
+                        MoodFace(mood: checkIn.mood, size: 120)
+                    }
                 }
-
-                // MARK: - Mood Response
-
-                VStack(spacing: 14) {
-
-                    Text(moodTitle)
-                        .font(.system(
-                            size: 29,
-                            weight: .bold
-                        ))
-                        .foregroundStyle(forestGreen)
-                        .multilineTextAlignment(.center)
-
-                    Text(moodSubtitle)
-                        .font(.system(size: 16))
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(
-                            horizontal: false,
-                            vertical: true
-                        )
-                }
-
-                // MARK: - Encouragement Card
+                .bubblePopIn()
+                .padding(.top, 12)
+                .accessibilityHidden(true)
 
                 VStack(spacing: 10) {
+                    Text(weather == .neutral ? "Saved" : "\(weather.label) in your garden")
+                        .font(.sprout(28, .bold))
+                        .foregroundStyle(Color.sproutGreenDark)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
 
-                    Image(systemName: "leaf.fill")
-                        .font(.system(size: 24))
-                        .foregroundStyle(forestGreen)
+                    Text(CheckInLogic.response(for: checkIn.mood))
+                        .font(.sprout(17, .semibold))
+                        .foregroundStyle(Color.sproutInk)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
 
-                    Text("Your garden grows with you.")
-                        .font(.system(
-                            size: 17,
-                            weight: .semibold
-                        ))
-                        .foregroundStyle(forestGreen)
-
-                    Text(
-                        "Every day is different, and every feeling is welcome here."
-                    )
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+                    if !checkIn.factors.isEmpty {
+                        Text("You mentioned: " + checkIn.factors.map { CheckInLogic.label(for: $0).lowercased() }.joined(separator: ", "))
+                            .font(.sprout(13, .semibold))
+                            .foregroundStyle(Color.sproutMuted)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                .frame(maxWidth: .infinity)
-                .padding(20)
-                .background(Color.white)
-                .clipShape(
-                    RoundedRectangle(cornerRadius: 22)
-                )
+                .padding(.horizontal, 8)
 
-                Spacer()
-
-                // MARK: - Continue Button
-
-                Button {
-
-                    dismiss()
-
-                } label: {
-
-                    Text("Back to Garden")
-                        .font(.system(
-                            size: 16,
-                            weight: .semibold
-                        ))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .background(forestGreen)
-                        .clipShape(Capsule())
+                if let suggestion {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("SOMETHING SMALL TO TRY")
+                            .font(.sprout(11, .heavy))
+                            .tracking(0.8)
+                            .foregroundStyle(suggestion.challenge.tree.tint)
+                        Text(suggestion.reason)
+                            .font(.sprout(13, .semibold))
+                            .foregroundStyle(Color.sproutMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button {
+                            openChallenge = suggestion.challenge
+                        } label: {
+                            ChallengeRow(challenge: suggestion.challenge, isDone: appState.isDoneToday(suggestion.challenge))
+                        }
+                        .buttonStyle(.plain)
+                        Text("Only if it feels right. Rest counts too.")
+                            .font(.sprout(12, .semibold))
+                            .foregroundStyle(Color.sproutMuted)
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(suggestion.challenge.tree.background, in: RoundedRectangle(cornerRadius: 22))
                 }
 
-                Spacer()
-                    .frame(height: 10)
+                PillButton(title: "Back to garden", fullWidth: true) {
+                    onDone()
+                }
+                .padding(.top, 4)
             }
-            .padding(22)
+            .padding(20)
+        }
+        .background(Color.sproutCream)
+        .sheet(item: $openChallenge) { challenge in
+            ChallengeDetailView(challenge: challenge)
+                .environment(appState)
         }
     }
 }
 
-// MARK: - Preview
-
 #Preview {
-    CheckInResponseView(mood: "Happy")
+    CheckInResponseView(
+        checkIn: CheckIn(userId: UUID(), date: Date(), mood: .tired, factors: [.workShifts, .sleep])
+    )
+    .environment(AppState(preview: true))
 }
-

@@ -26,23 +26,34 @@ enum GrowthStage: Int, CaseIterable, Codable {
     var next: GrowthStage? { GrowthStage(rawValue: rawValue + 1) }
 }
 
-/// One tree's growth, ready to show on screen.
+/// One tree's growth this week, ready to show on screen.
 struct TreeGrowth {
     let tree: TreeKind
     let learningPoints: Int
     let practicePoints: Int
     let reflectionPoints: Int
 
-    var points: Int { learningPoints + practicePoints + reflectionPoints }
+    /// Everything earned for this tree this week.
+    var weeklyPoints: Int { learningPoints + practicePoints + reflectionPoints }
+
+    /// How many times this tree bloomed this week.
+    var bloomsThisWeek: Int { weeklyPoints / GrowthLogic.pointsToBloom }
+
+    /// Points on the tree growing now. After blooming, a new tree starts from Seed.
+    var points: Int {
+        let leftover = weeklyPoints % GrowthLogic.pointsToBloom
+        return (leftover == 0 && weeklyPoints > 0) ? GrowthLogic.pointsToBloom : leftover
+    }
+
     var stage: GrowthStage { GrowthLogic.stage(forPoints: points) }
 
-    /// e.g. "25 more points to become a Blooming tree." or nil when fully grown.
+    /// Points still needed for the next stage, or nil when blooming.
     var pointsToNextStage: Int? {
         guard let next = stage.next else { return nil }
         return max(0, next.minPoints - points)
     }
 
-    /// 0...1 progress from this stage to the next (1 when fully grown).
+    /// 0...1 progress from this stage to the next (1 when blooming).
     var progressToNextStage: Double {
         guard let next = stage.next else { return 1 }
         let span = Double(next.minPoints - stage.minPoints)
@@ -50,52 +61,87 @@ struct TreeGrowth {
     }
 }
 
-/// Growth shows learning and practice, never a wellbeing score, and it never goes down.
+/// Growth shows learning and practice, never a wellbeing score.
+/// Trees start fresh each week. Every time a tree blooms (90 points) it is added to
+/// the "trees grown" total, which never goes down and has no limit.
 enum GrowthLogic {
     static let guidePoints = 20
     static let challengePoints = 10
     static let reflectionPoints = 5
+    static let pointsToBloom = 90
 
     static func stage(forPoints points: Int) -> GrowthStage {
         GrowthStage.allCases.last { points >= $0.minPoints } ?? .seed
     }
 
-    static func growth(for tree: TreeKind, in data: AppData) -> TreeGrowth {
-        // Learning: each guide for this tree counts once
-        let treeGuideIds = Set(SeedData.guides.filter { $0.tree == tree }.map { $0.id })
-        let readGuideIds = Set(data.guideReads.map { $0.guideId }).intersection(treeGuideIds)
+    /// The calendar week (Monday to Sunday in Australia) that contains `date`.
+    static func week(containing date: Date) -> DateInterval {
+        SproutDate.calendar.dateInterval(of: .weekOfYear, for: date)
+            ?? DateInterval(start: SproutDate.startOfDay(date), duration: 7 * 24 * 60 * 60)
+    }
+
+    /// Learning, practice and reflection points a tree earned in one week.
+    static func weeklyPoints(for tree: TreeKind, inWeekOf date: Date, in data: AppData) -> TreeGrowth {
+        let interval = Self.week(containing: date)
+
+        // Learning: each topic counts once per week
+        let topicIds = Set(LearnContent.topics(for: tree).map { $0.id } + SeedData.guides.filter { $0.tree == tree }.map { $0.id })
+        let learned = Set(
+            data.guideReads
+                .filter { interval.contains($0.readAt) && topicIds.contains($0.guideId) }
+                .map { $0.guideId }
+        ).count
 
         // Practice: every completed challenge for this tree
-        let practiceCount = data.completions.filter {
-            ChallengeLogic.challenge(id: $0.challengeId, in: data)?.tree == tree
+        let practiced = data.completions.filter {
+            interval.contains($0.date) && ChallengeLogic.challenge(id: $0.challengeId, in: data)?.tree == tree
         }.count
 
         // Reflection: reflections linked to a challenge for this tree
-        let reflectionCount = data.reflections.filter { reflection in
-            guard let id = reflection.challengeId else { return false }
+        let reflected = data.reflections.filter { reflection in
+            guard interval.contains(reflection.date), let id = reflection.challengeId else { return false }
             return ChallengeLogic.challenge(id: id, in: data)?.tree == tree
         }.count
 
         return TreeGrowth(
             tree: tree,
-            learningPoints: readGuideIds.count * guidePoints,
-            practicePoints: practiceCount * challengePoints,
-            reflectionPoints: reflectionCount * reflectionPoints
+            learningPoints: learned * guidePoints,
+            practicePoints: practiced * challengePoints,
+            reflectionPoints: reflected * reflectionPoints
         )
     }
 
-    // MARK: Guides
+    /// This week's growth for a tree.
+    static func growth(for tree: TreeKind, in data: AppData, now: Date = Date()) -> TreeGrowth {
+        weeklyPoints(for: tree, inWeekOf: now, in: data)
+    }
 
-    /// Marks a guide as read. Returns the points earned (0 if it was read before).
+    /// Every tree ever fully grown, across all weeks.
+    static func treesGrown(in data: AppData) -> Int {
+        let dates = data.guideReads.map { $0.readAt } + data.completions.map { $0.date } + data.reflections.map { $0.date }
+        let weekStarts = Set(dates.map { week(containing: $0).start })
+        var total = 0
+        for start in weekStarts {
+            for tree in TreeKind.allCases {
+                total += weeklyPoints(for: tree, inWeekOf: start, in: data).bloomsThisWeek
+            }
+        }
+        return total
+    }
+
+    // MARK: Learning
+
+    /// Marks a topic as learned. Returns the points earned (0 if already learned this week).
     @discardableResult
     static func markGuideRead(_ guideId: UUID, date: Date = Date(), in data: inout AppData) -> Int {
-        guard !hasRead(guideId, in: data) else { return 0 }
+        guard !hasRead(guideId, inWeekOf: date, in: data) else { return 0 }
         data.guideReads.append(GuideRead(guideId: guideId, userId: data.user.id, readAt: date))
         return guidePoints
     }
 
-    static func hasRead(_ guideId: UUID, in data: AppData) -> Bool {
-        data.guideReads.contains { $0.guideId == guideId }
+    static func hasRead(_ guideId: UUID, inWeekOf date: Date = Date(), in data: AppData) -> Bool {
+        let interval = Self.week(containing: date)
+        return data.guideReads.contains { $0.guideId == guideId && interval.contains($0.readAt) }
     }
 
     static func guide(for tree: TreeKind) -> Guide? {
