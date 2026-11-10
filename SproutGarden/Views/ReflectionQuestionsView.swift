@@ -1,436 +1,160 @@
-
 import SwiftUI
 
-// MARK: - Reflection Questions View
+// MARK: - Reflection after a challenge
 
 struct ReflectionQuestionsView: View {
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppState.self) private var appState
 
-    @State private var selectedMood: String?
-    @State private var selectedBenefit: String?
-    @State private var reflectionNote = ""
-    @State private var selectedRetry: String?
-    @State private var showSavedAlert = false
+    /// The challenge being reflected on. nil = a general reflection.
+    var challenge: Challenge? = nil
 
-    // MARK: - Colour Palette
+    @State private var feel: Feel?
+    @State private var helped: Helped?
+    @State private var again: Again?
+    @State private var note = ""
+    @State private var saved = false
+    @FocusState private var noteFocused: Bool
 
-    private let forestGreen = Color(
-        red: 88.0 / 255,
-        green: 123.0 / 255,
-        blue: 61.0 / 255
-    )
-
-    private let warmCream = Color(
-        red: 247.0 / 255,
-        green: 243.0 / 255,
-        blue: 233.0 / 255
-    )
-
-    private let lightGreen = Color(
-        red: 230.0 / 255,
-        green: 240.0 / 255,
-        blue: 220.0 / 255
-    )
-
-    private let moods: [(name: String, emoji: String)] = [
-        ("Happy", "😊"),
-        ("Calm", "😌"),
-        ("Okay", "🙂"),
-        ("Tired", "😴"),
-        ("Stressed", "😣"),
-        ("Energised", "✨")
-    ]
-
-    private let columns = [
-        GridItem(.flexible()),
-        GridItem(.flexible()),
-        GridItem(.flexible())
-    ]
-
-    private var canSave: Bool {
-        selectedMood != nil &&
-        selectedBenefit != nil &&
-        selectedRetry != nil
-    }
-
-    // MARK: - Main View
+    private let feelColumns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
 
     var body: some View {
-
-        ZStack {
-
-            warmCream
-                .ignoresSafeArea()
-
+        NavigationStack {
             ScrollView {
-
-                VStack(alignment: .leading, spacing: 18) {
-
-                    // MARK: - Header
-
-                    HStack {
-
-                        Button {
-                            dismiss()
-                        } label: {
-                            Image(systemName: "chevron.left")
-                                .font(.system(
-                                    size: 18,
-                                    weight: .semibold
-                                ))
-                                .foregroundStyle(forestGreen)
-                                .frame(width: 42, height: 42)
-                                .background(Color.white)
-                                .clipShape(Circle())
-                        }
-
-                        Spacer()
-
-                        Text("REFLECTION")
-                            .font(.system(
-                                size: 11,
-                                weight: .bold
-                            ))
-                            .tracking(1.5)
-                            .foregroundStyle(forestGreen)
-
-                        Spacer()
-
-                        Button("Skip") {
-                            dismiss()
-                        }
-                        .font(.system(
-                            size: 13,
-                            weight: .medium
-                        ))
-                        .foregroundStyle(.gray)
-                    }
-
-                    // MARK: - Title
-
-                    VStack(spacing: 10) {
-
-                        Text("🌷")
-                            .font(.system(size: 52))
-
+                VStack(alignment: .leading, spacing: 20) {
+                    VStack(alignment: .leading, spacing: 6) {
                         Text("A moment to reflect")
-                            .font(.system(
-                                size: 27,
-                                weight: .bold
-                            ))
-                            .foregroundStyle(forestGreen)
-
-                        Text(
-                            "You did something good for yourself today. How did it feel?"
-                        )
-                        .font(.system(size: 14))
-                        .foregroundStyle(.gray)
-                        .multilineTextAlignment(.center)
+                            .font(.sprout(28, .bold))
+                            .foregroundStyle(Color.sproutGreenDark)
+                        if let challenge {
+                            Text("After “\(challenge.title)”")
+                                .font(.sprout(15, .semibold))
+                                .foregroundStyle(Color.sproutMuted)
+                        }
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
 
-                    // MARK: - Question 1: Mood
-
-                    VStack(alignment: .leading, spacing: 14) {
-
-                        questionHeader(
-                            number: "01",
-                            title: "How do you feel now?",
-                            subtitle: "Choose what feels closest to you."
-                        )
-
-                        LazyVGrid(
-                            columns: columns,
-                            spacing: 10
-                        ) {
-
-                            ForEach(moods, id: \.name) { mood in
-
+                    question(1, "How do you feel now?") {
+                        LazyVGrid(columns: feelColumns, spacing: 10) {
+                            ForEach(Feel.allCases, id: \.self) { option in
                                 Button {
-                                    selectedMood = mood.name
+                                    feel = option
                                 } label: {
-
-                                    VStack(spacing: 8) {
-
-                                        Text(mood.emoji)
-                                            .font(.system(size: 28))
-
-                                        Text(mood.name)
-                                            .font(.system(
-                                                size: 11,
-                                                weight: .medium
-                                            ))
-                                            .foregroundStyle(forestGreen)
+                                    VStack(spacing: 6) {
+                                        MoodFace(feel: option, size: 40)
+                                        Text(ReflectionLogic.label(for: option))
+                                            .font(.sprout(13, .heavy))
+                                            .foregroundStyle(Color.sproutInk)
                                     }
                                     .frame(maxWidth: .infinity)
-                                    .frame(height: 85)
-                                    .background(
-                                        selectedMood == mood.name
-                                        ? lightGreen
-                                        : warmCream
-                                    )
-                                    .clipShape(
-                                        RoundedRectangle(
-                                            cornerRadius: 15
-                                        )
-                                    )
-                                    .overlay(
-                                        RoundedRectangle(
-                                            cornerRadius: 15
-                                        )
-                                        .stroke(
-                                            selectedMood == mood.name
-                                            ? forestGreen
-                                            : Color.clear,
-                                            lineWidth: 2
-                                        )
-                                    )
+                                    .padding(.vertical, 10)
+                                    .background(feel == option ? Color.sproutGreenSoft : Color.sproutCream, in: RoundedRectangle(cornerRadius: 16))
+                                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(feel == option ? Color.sproutGreen : Color.clear, lineWidth: 2))
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityAddTraits(feel == option ? .isSelected : [])
                             }
                         }
                     }
-                    .padding(18)
-                    .background(Color.white)
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: 22)
-                    )
 
-                    // MARK: - Question 2: Benefit
+                    question(2, "Did it help?") {
+                        chips(Helped.allCases, selection: helped, label: { ReflectionLogic.label(for: $0) }) { helped = $0 }
+                    }
 
-                    VStack(alignment: .leading, spacing: 14) {
+                    question(3, "Would you do it again?") {
+                        chips(Again.allCases, selection: again, label: { ReflectionLogic.label(for: $0) }) { again = $0 }
+                    }
 
-                        questionHeader(
-                            number: "02",
-                            title: "Did this activity help you?",
-                            subtitle: "There's no right or wrong answer."
-                        )
-
-                        HStack(spacing: 8) {
-
-                            ForEach(
-                                ["Yes", "A little", "Not really"],
-                                id: \.self
-                            ) { answer in
-
-                                optionButton(
-                                    title: answer,
-                                    isSelected: selectedBenefit == answer
-                                ) {
-                                    selectedBenefit = answer
-                                }
-                            }
+                    question(4, "Anything you noticed? (optional)") {
+                        TextEditor(text: $note)
+                            .font(.sprout(15, .semibold))
+                            .focused($noteFocused)
+                            .frame(minHeight: 110)
+                            .scrollContentBackground(.hidden)
+                            .padding(8)
+                            .background(Color.sproutCream, in: RoundedRectangle(cornerRadius: 14))
+                        if noteFocused {
+                            Button("Done typing") { noteFocused = false }
+                                .font(.sprout(14, .heavy))
+                                .foregroundStyle(Color.sproutGreenDark)
+                                .frame(maxWidth: .infinity, alignment: .trailing)
                         }
                     }
-                    .padding(18)
-                    .background(Color.white)
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: 22)
-                    )
 
-                    // MARK: - Question 3: Reflection Note
-
-                    VStack(alignment: .leading, spacing: 14) {
-
-                        questionHeader(
-                            number: "03",
-                            title: "What did you notice?",
-                            subtitle: "Share a thought or feeling. Optional."
+                    if saved {
+                        Label(
+                            challenge == nil ? "Saved" : "Saved! +\(GrowthLogic.reflectionPoints) points",
+                            systemImage: "checkmark.circle.fill"
                         )
-
-                        ZStack(alignment: .topLeading) {
-
-                            if reflectionNote.isEmpty {
-                                Text(
-                                    "I noticed that..."
-                                )
-                                .font(.system(size: 14))
-                                .foregroundStyle(.gray)
-                                .padding(.top, 18)
-                                .padding(.leading, 15)
-                                .allowsHitTesting(false)
-                            }
-
-                            TextEditor(text: $reflectionNote)
-                                .font(.system(size: 14))
-                                .frame(height: 110)
-                                .scrollContentBackground(.hidden)
-                                .padding(8)
-                        }
-                        .background(warmCream)
-                        .clipShape(
-                            RoundedRectangle(cornerRadius: 16)
-                        )
-                    }
-                    .padding(18)
-                    .background(Color.white)
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: 22)
-                    )
-
-                    // MARK: - Question 4: Try Again
-
-                    VStack(alignment: .leading, spacing: 14) {
-
-                        questionHeader(
-                            number: "04",
-                            title: "Would you try this again?",
-                            subtitle: "Every little step counts."
-                        )
-
-                        HStack(spacing: 10) {
-
-                            optionButton(
-                                title: "Yes, I'd love to",
-                                isSelected:
-                                    selectedRetry == "Yes"
-                            ) {
-                                selectedRetry = "Yes"
-                            }
-
-                            optionButton(
-                                title: "Maybe later",
-                                isSelected:
-                                    selectedRetry == "Maybe"
-                            ) {
-                                selectedRetry = "Maybe"
-                            }
-                        }
-                    }
-                    .padding(18)
-                    .background(Color.white)
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: 22)
-                    )
-
-                    // MARK: - Save Button
-
-                    Button {
-                        showSavedAlert = true
-                    } label: {
-
-                        HStack(spacing: 8) {
-
-                            Image(systemName: "checkmark.circle.fill")
-
-                            Text("Save Reflection")
-                        }
-                        .font(.system(
-                            size: 15,
-                            weight: .semibold
-                        ))
+                        .font(.sprout(16, .heavy))
+                        .foregroundStyle(Color.sproutGreen)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .foregroundStyle(Color.white)
-                        .background(
-                            canSave ? forestGreen : Color.gray
-                        )
-                        .clipShape(Capsule())
+                    } else {
+                        PillButton(title: "Save reflection", fullWidth: true) {
+                            save()
+                        }
+                        .opacity(feel == nil ? 0.45 : 1)
+                        .disabled(feel == nil)
                     }
-                    .disabled(!canSave)
-
-                    Text(
-                        "Your reflection is a small step towards understanding yourself."
-                    )
-                    .font(.system(size: 12))
-                    .foregroundStyle(.gray)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-
-                    Spacer(minLength: 24)
                 }
-                .padding(18)
+                .padding(20)
             }
-        }
-        .navigationBarBackButtonHidden(true)
-
-        // MARK: - Save Confirmation
-
-        .alert(
-            "Reflection Complete! 🌱",
-            isPresented: $showSavedAlert
-        ) {
-            Button("Done") {
-                dismiss()
+            .scrollDismissesKeyboard(.interactively)
+            .background(Color.sproutCream)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(saved ? "Done" : "Skip") { dismiss() }
+                        .foregroundStyle(Color.sproutGreenDark)
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { noteFocused = false }
+                }
             }
-        } message: {
-            Text(
-                "Thank you for taking a moment to reflect."
-            )
         }
     }
 
-    // MARK: - Question Header
-
-    private func questionHeader(
-        number: String,
-        title: String,
-        subtitle: String
-    ) -> some View {
-
-        VStack(alignment: .leading, spacing: 6) {
-
+    private func question<Content: View>(_ number: Int, _ text: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
             Text("QUESTION \(number)")
-                .font(.system(
-                    size: 10,
-                    weight: .bold
-                ))
+                .font(.sprout(11, .heavy))
                 .tracking(1)
-                .foregroundStyle(forestGreen)
+                .foregroundStyle(Color.sproutMuted)
+            Text(text)
+                .font(.sprout(17, .heavy))
+                .foregroundStyle(Color.sproutInk)
+            content()
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 22))
+    }
 
-            Text(title)
-                .font(.system(
-                    size: 18,
-                    weight: .bold
-                ))
-                .foregroundStyle(forestGreen)
-
-            Text(subtitle)
-                .font(.system(size: 12))
-                .foregroundStyle(.gray)
+    private func chips<Option: Hashable>(_ options: [Option], selection: Option?, label: @escaping (Option) -> String, pick: @escaping (Option) -> Void) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], alignment: .leading, spacing: 8) {
+            ForEach(options, id: \.self) { option in
+                ChipView(title: label(option), isSelected: selection == option) {
+                    pick(option)
+                }
+            }
         }
     }
 
-    // MARK: - Selectable Option
-
-    private func optionButton(
-        title: String,
-        isSelected: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
-
-        Button(action: action) {
-
-            Text(title)
-                .font(.system(
-                    size: 12,
-                    weight: .semibold
-                ))
-                .foregroundStyle(
-                    isSelected
-                    ? Color.white
-                    : forestGreen
-                )
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 13)
-                .background(
-                    isSelected
-                    ? forestGreen
-                    : warmCream
-                )
-                .clipShape(Capsule())
-        }
-        .buttonStyle(.plain)
+    private func save() {
+        guard let feel else { return }
+        noteFocused = false
+        appState.reflect(
+            on: challenge,
+            feel: feel,
+            helped: helped ?? .notSure,
+            again: again ?? .maybe,
+            note: note
+        )
+        withAnimation { saved = true }
     }
 }
-
-// MARK: - Preview
 
 #Preview {
-    NavigationStack {
-        ReflectionQuestionsView()
-    }
+    ReflectionQuestionsView(challenge: SeedData.challenges[0])
+        .environment(AppState(preview: true))
 }
-

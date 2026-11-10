@@ -1,427 +1,283 @@
-
 import SwiftUI
 
-// MARK: - Reflection View
+// MARK: - Reflect tab
 
 struct ReflectView: View {
 
-    @State private var selectedMood: String? = nil
-    @State private var reflectionNote = ""
-    @State private var savedReflections: [ReflectionEntry] = []
-    @State private var showSavedMessage = false
+    @Environment(AppState.self) private var appState
 
-    private let forestGreen = Color(
-        red: 88.0 / 255,
-        green: 123.0 / 255,
-        blue: 61.0 / 255
-    )
+    @State private var feel: Feel?
+    @State private var note = ""
+    @State private var showAllReflections = false
+    @State private var showMonths = false
+    @State private var savedMessage = false
+    @FocusState private var noteFocused: Bool
 
-    private let warmCream = Color(
-        red: 247.0 / 255,
-        green: 243.0 / 255,
-        blue: 233.0 / 255
-    )
-
-    private let moods: [(name: String, emoji: String)] = [
-        ("Calm", "😌"),
-        ("Happy", "😊"),
-        ("Energised", "⚡️"),
-        ("Okay", "🙂"),
-        ("Tired", "😴"),
-        ("Not sure", "🤔")
-    ]
-
-    private let columns = [
-        GridItem(.flexible()),
-        GridItem(.flexible()),
-        GridItem(.flexible())
-    ]
+    private let feelColumns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
 
     var body: some View {
-
-        ZStack {
-
-            warmCream.ignoresSafeArea()
-
+        NavigationStack {
             ScrollView {
-
                 VStack(alignment: .leading, spacing: 20) {
-
-                    // MARK: - Header
-
-                    VStack(spacing: 8) {
-
-                        Text("Reflection")
-                            .font(.system(
-                                size: 30,
-                                weight: .bold
-                            ))
-                            .foregroundStyle(forestGreen)
-
-                        Text("Every feeling is part of your growth.")
-                            .font(.system(size: 14))
-                            .foregroundStyle(.gray)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 16)
-
-                    // MARK: - Daily Reflection
-
-                    VStack(alignment: .leading, spacing: 16) {
-
-                        Text("DAILY REFLECTION")
-                            .font(.system(
-                                size: 11,
-                                weight: .bold
-                            ))
-                            .tracking(1.5)
-                            .foregroundStyle(forestGreen)
-
-                        Text("How are you feeling today?")
-                            .font(.system(
-                                size: 21,
-                                weight: .bold
-                            ))
-                            .foregroundStyle(forestGreen)
-
-                        Text(
-                            "Take a moment to check in with yourself."
-                        )
-                        .font(.system(size: 13))
-                        .foregroundStyle(.gray)
-
-                        // MARK: - Mood Grid
-
-                        LazyVGrid(
-                            columns: columns,
-                            spacing: 12
-                        ) {
-
-                            ForEach(moods, id: \.name) { mood in
-
-                                Button {
-
-                                    selectedMood = mood.name
-
-                                } label: {
-
-                                    VStack(spacing: 8) {
-
-                                        Text(mood.emoji)
-                                            .font(.system(size: 30))
-
-                                        Text(mood.name)
-                                            .font(.system(
-                                                size: 12,
-                                                weight: .medium
-                                            ))
-                                            .foregroundStyle(forestGreen)
-                                    }
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: 90)
-                                    .background(
-                                        selectedMood == mood.name
-                                        ? Color(
-                                            red: 230.0 / 255,
-                                            green: 240.0 / 255,
-                                            blue: 220.0 / 255
-                                        )
-                                        : warmCream
-                                    )
-                                    .clipShape(
-                                        RoundedRectangle(
-                                            cornerRadius: 16
-                                        )
-                                    )
-                                    .overlay(
-                                        RoundedRectangle(
-                                            cornerRadius: 16
-                                        )
-                                        .stroke(
-                                            selectedMood == mood.name
-                                            ? forestGreen
-                                            : Color.clear,
-                                            lineWidth: 2
-                                        )
-                                    )
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-                    .padding(18)
-                    .background(Color.white)
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: 22)
-                    )
-
-                    // MARK: - Reflection Note
-
-                    VStack(alignment: .leading, spacing: 12) {
-
-                        Text("What made you feel this way?")
-                            .font(.system(
-                                size: 18,
-                                weight: .bold
-                            ))
-                            .foregroundStyle(forestGreen)
-
-                        Text(
-                            "Write down anything on your mind."
-                        )
-                        .font(.system(size: 13))
-                        .foregroundStyle(.gray)
-
-                        TextEditor(text: $reflectionNote)
-                            .frame(height: 120)
-                            .scrollContentBackground(.hidden)
-                            .padding(10)
-                            .background(warmCream)
-                            .clipShape(
-                                RoundedRectangle(cornerRadius: 16)
-                            )
-
-                        Button {
-
-                            saveReflection()
-
-                        } label: {
-
-                            Text("Save Reflection")
-                                .font(.system(
-                                    size: 15,
-                                    weight: .semibold
-                                ))
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 14)
-                                .foregroundStyle(Color.white)
-                                .background(
-                                    selectedMood == nil
-                                    ? Color.gray
-                                    : forestGreen
-                                )
-                                .clipShape(Capsule())
-                        }
-                        .disabled(selectedMood == nil)
-                    }
-                    .padding(18)
-                    .background(Color.white)
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: 22)
-                    )
-
-                    // MARK: - Weekly Mood Review
-
-                    VStack(alignment: .leading, spacing: 16) {
-
-                        Text("Your weekly mood")
-                            .font(.system(
-                                size: 19,
-                                weight: .bold
-                            ))
-                            .foregroundStyle(forestGreen)
-
-                        Text(
-                            "A little look at how you've been feeling."
-                        )
-                        .font(.system(size: 13))
-                        .foregroundStyle(.gray)
-
-                        HStack(spacing: 8) {
-
-                            ForEach(0..<7, id: \.self) { index in
-
-                                VStack(spacing: 8) {
-
-                                    Text(
-                                        ["M", "T", "W", "T", "F", "S", "S"][index]
-                                    )
-                                    .font(.system(
-                                        size: 11,
-                                        weight: .semibold
-                                    ))
-                                    .foregroundStyle(.gray)
-
-                                    Text(
-                                        weeklyEmoji(for: index)
-                                    )
-                                    .font(.system(size: 22))
-                                    .frame(
-                                        maxWidth: .infinity
-                                    )
-                                    .frame(height: 42)
-                                    .background(warmCream)
-                                    .clipShape(Circle())
-                                }
-                            }
-                        }
-
-                        Text(
-                            "Every day is different, and that's okay."
-                        )
-                        .font(.system(size: 12))
-                        .foregroundStyle(forestGreen)
-                    }
-                    .padding(18)
-                    .background(Color.white)
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: 22)
-                    )
-
-                    // MARK: - Recent Reflections
-
-                    if !savedReflections.isEmpty {
-
-                        VStack(alignment: .leading, spacing: 12) {
-
-                            Text("Recent reflections")
-                                .font(.system(
-                                    size: 19,
-                                    weight: .bold
-                                ))
-                                .foregroundStyle(forestGreen)
-
-                            ForEach(savedReflections.reversed()) { entry in
-
-                                HStack(alignment: .top, spacing: 12) {
-
-                                    Text(
-                                        emojiForMood(entry.mood)
-                                    )
-                                    .font(.system(size: 28))
-
-                                    VStack(
-                                        alignment: .leading,
-                                        spacing: 5
-                                    ) {
-
-                                        Text(entry.mood)
-                                            .font(.system(
-                                                size: 14,
-                                                weight: .semibold
-                                            ))
-                                            .foregroundStyle(forestGreen)
-
-                                        Text(
-                                            entry.note.isEmpty
-                                            ? "No note added"
-                                            : entry.note
-                                        )
-                                        .font(.system(size: 13))
-                                        .foregroundStyle(.gray)
-
-                                        Text(
-                                            entry.date,
-                                            style: .date
-                                        )
-                                        .font(.caption2)
-                                        .foregroundStyle(.gray)
-                                    }
-
-                                    Spacer()
-                                }
-                                .padding(14)
-                                .background(Color.white)
-                                .clipShape(
-                                    RoundedRectangle(
-                                        cornerRadius: 16
-                                    )
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(minLength: 24)
+                    weekCard
+                    todayCard
+                    recentCard
                 }
-                .padding(.horizontal, 18)
+                .padding(16)
                 .padding(.bottom, 20)
             }
-        }
-        .alert(
-            "Reflection Saved!",
-            isPresented: $showSavedMessage
-        ) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Your little moment has been recorded.")
+            .scrollDismissesKeyboard(.interactively)
+            .background(Color.sproutCream)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                SproutHeader(title: "Reflect")
+            }
+            .toolbar(.hidden, for: .navigationBar)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { noteFocused = false }
+                }
+            }
         }
     }
 
-    // MARK: - Save Reflection
+    // MARK: - Your week (updates from check-ins)
 
-    private func saveReflection() {
+    private var weekCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Your week")
+                .font(.sprout(19, .heavy))
+                .foregroundStyle(Color.sproutInk)
 
-        guard let selectedMood else {
-            return
+            HStack(spacing: 4) {
+                ForEach(appState.weekStrip) { day in
+                    let isToday = Calendar.current.isDateInToday(day.date)
+                    VStack(spacing: 6) {
+                        Text(day.date.formatted(.dateTime.weekday(.narrow)))
+                            .font(.sprout(11, .heavy))
+                            .foregroundStyle(isToday ? Color.sproutGreenDark : Color.sproutMuted)
+                        if let feel = day.feel {
+                            MoodFace(feel: feel, size: 34)
+                        } else if let mood = day.mood {
+                            MoodFace(mood: mood, size: 34)
+                        } else {
+                            Circle()
+                                .stroke(Color.sproutBorder, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+                                .frame(width: 32, height: 32)
+                                .padding(1)
+                        }
+                        Text("\(Calendar.current.component(.day, from: day.date))")
+                            .font(.sprout(10, .bold))
+                            .foregroundStyle(Color.sproutMuted)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+                    .background(isToday ? Color.sproutGreenSoft : Color.clear, in: RoundedRectangle(cornerRadius: 12))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(day.date.formatted(.dateTime.weekday(.wide)) + ", " + (day.feel.map { ReflectionLogic.label(for: $0) } ?? day.mood.map { CheckInLogic.label(for: $0) } ?? "nothing logged"))
+                }
+            }
+
+            Text(appState.weeklySummary)
+                .font(.sprout(13, .semibold))
+                .foregroundStyle(Color.sproutMuted)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Button {
+                withAnimation(.easeOut(duration: 0.2)) { showMonths.toggle() }
+            } label: {
+                HStack {
+                    Text(showMonths ? "Hide past months" : "See past months")
+                        .font(.sprout(14, .heavy))
+                    Spacer()
+                    Image(systemName: "chevron.down")
+                        .rotationEffect(.degrees(showMonths ? 180 : 0))
+                }
+                .foregroundStyle(Color.sproutGreenDark)
+                .frame(minHeight: 40)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if showMonths {
+                MonthMoodCalendar()
+                    .transition(.opacity)
+            }
         }
+        .padding(16)
+        .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 22))
+        .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color.sproutBorder, lineWidth: 1))
+    }
 
-        let newEntry = ReflectionEntry(
-            mood: selectedMood,
-            note: reflectionNote,
-            date: Date()
+    // MARK: - Today's reflection
+
+    private var todayCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("TODAY’S REFLECTION")
+                .font(.sprout(11, .heavy))
+                .tracking(1)
+                .foregroundStyle(Color.sproutMuted)
+            Text("How are you feeling right now?")
+                .font(.sprout(19, .heavy))
+                .foregroundStyle(Color.sproutInk)
+
+            LazyVGrid(columns: feelColumns, spacing: 10) {
+                ForEach(Feel.allCases, id: \.self) { option in
+                    Button {
+                        feel = option
+                    } label: {
+                        VStack(spacing: 6) {
+                            MoodFace(feel: option, size: 40)
+                            Text(ReflectionLogic.label(for: option))
+                                .font(.sprout(13, .heavy))
+                                .foregroundStyle(Color.sproutInk)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(feel == option ? Color.sproutGreenSoft : Color.sproutCream, in: RoundedRectangle(cornerRadius: 16))
+                        .overlay(RoundedRectangle(cornerRadius: 16).stroke(feel == option ? Color.sproutGreen : Color.clear, lineWidth: 2))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(feel == option ? .isSelected : [])
+                }
+            }
+
+            Text("What made you feel this way?")
+                .font(.sprout(15, .heavy))
+                .foregroundStyle(Color.sproutInk)
+
+            TextEditor(text: $note)
+                .font(.sprout(15, .semibold))
+                .focused($noteFocused)
+                .frame(minHeight: 110)
+                .scrollContentBackground(.hidden)
+                .padding(8)
+                .background(Color.sproutCream, in: RoundedRectangle(cornerRadius: 14))
+                .overlay(alignment: .topLeading) {
+                    if note.isEmpty && !noteFocused {
+                        Text("Write a few words, or skip it.")
+                            .font(.sprout(15, .semibold))
+                            .foregroundStyle(Color.sproutMuted.opacity(0.7))
+                            .padding(16)
+                            .allowsHitTesting(false)
+                    }
+                }
+
+            HStack {
+                if noteFocused {
+                    Button("Done typing") { noteFocused = false }
+                        .font(.sprout(14, .heavy))
+                        .foregroundStyle(Color.sproutGreenDark)
+                }
+                Spacer()
+                if savedMessage {
+                    Label("Saved", systemImage: "checkmark.circle.fill")
+                        .font(.sprout(14, .heavy))
+                        .foregroundStyle(Color.sproutGreen)
+                }
+            }
+
+            PillButton(title: "Save reflection", fullWidth: true) {
+                save()
+            }
+            .opacity(canSave ? 1 : 0.45)
+            .disabled(!canSave)
+        }
+        .padding(16)
+        .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 22))
+    }
+
+    private var canSave: Bool {
+        feel != nil || !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    // MARK: - Recent reflections
+
+    private var recentCard: some View {
+        let all = appState.recentReflections()
+        let shown = showAllReflections ? all : Array(all.prefix(3))
+
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Recent reflections")
+                    .font(.sprout(19, .heavy))
+                    .foregroundStyle(Color.sproutInk)
+                Spacer()
+                Text("\(all.count)")
+                    .font(.sprout(13, .heavy))
+                    .foregroundStyle(Color.sproutMuted)
+            }
+
+            if all.isEmpty {
+                Text("Your reflections will appear here. After a challenge, a quick reflection adds +\(GrowthLogic.reflectionPoints) points.")
+                    .font(.sprout(13, .semibold))
+                    .foregroundStyle(Color.sproutMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                ForEach(shown) { reflection in
+                    reflectionRow(reflection)
+                }
+                if all.count > 3 {
+                    Button(showAllReflections ? "Show less" : "Show all \(all.count)") {
+                        withAnimation { showAllReflections.toggle() }
+                    }
+                    .font(.sprout(14, .heavy))
+                    .foregroundStyle(Color.sproutGreenDark)
+                }
+            }
+        }
+        .padding(16)
+        .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 22))
+    }
+
+    private func reflectionRow(_ reflection: Reflection) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            MoodFace(feel: reflection.feel, size: 36)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text(ReflectionLogic.label(for: reflection.feel))
+                        .font(.sprout(14, .heavy))
+                        .foregroundStyle(Color.sproutInk)
+                    Spacer()
+                    Text(reflection.date.formatted(.dateTime.day().month(.abbreviated)))
+                        .font(.sprout(12, .bold))
+                        .foregroundStyle(Color.sproutMuted)
+                }
+                if let id = reflection.challengeId, let challenge = appState.challenge(id: id) {
+                    Text("After “\(challenge.title)”")
+                        .font(.sprout(12, .bold))
+                        .foregroundStyle(challenge.tree.tint)
+                }
+                if !reflection.note.isEmpty {
+                    Text(reflection.note)
+                        .font(.sprout(14, .semibold))
+                        .foregroundStyle(Color.sproutMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(12)
+        .background(Color.sproutCream, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    // MARK: - Save
+
+    private func save() {
+        noteFocused = false
+        appState.reflect(
+            on: nil,
+            feel: feel ?? .notSure,
+            helped: .notSure,
+            again: .maybe,
+            note: note
         )
-
-        savedReflections.append(newEntry)
-
-        reflectionNote = ""
-        self.selectedMood = nil
-
-        showSavedMessage = true
-    }
-
-    // MARK: - Weekly Emoji
-    // Placeholder data for UI demonstration
-
-    private func weeklyEmoji(for index: Int) -> String {
-
-        let sampleMoods = [
-            "😊", "😌", "🙂", "😴",
-            "😊", "⚡️", "🌱"
-        ]
-
-        return sampleMoods[index]
-    }
-
-    // MARK: - Mood Emoji
-
-    private func emojiForMood(_ mood: String) -> String {
-
-        switch mood {
-
-        case "Calm":
-            return "😌"
-
-        case "Happy":
-            return "😊"
-
-        case "Energised":
-            return "⚡️"
-
-        case "Okay":
-            return "🙂"
-
-        case "Tired":
-            return "😴"
-
-        default:
-            return "🤔"
-        }
+        feel = nil
+        note = ""
+        withAnimation { savedMessage = true }
     }
 }
-
-// MARK: - Reflection Entry Model
-// Local UI model, separate from team's Reflection model
-
-private struct ReflectionEntry: Identifiable {
-
-    let id = UUID()
-    let mood: String
-    let note: String
-    let date: Date
-}
-
-// MARK: - Preview
 
 #Preview {
     ReflectView()
+        .environment(AppState(preview: true))
 }

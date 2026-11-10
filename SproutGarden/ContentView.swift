@@ -27,9 +27,11 @@ struct ContentView: View {
 					Label("Reflect", systemImage: "book.fill")
 				}
 		}
+		.tint(Color.sproutGreenDark)
 	}
 }
 
 #Preview {
 	ContentView()
+		.environment(AppState(preview: true))
 }

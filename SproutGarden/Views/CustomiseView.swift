@@ -1,478 +1,157 @@
-
 import SwiftUI
 
-// MARK: - Customise Profile
+// MARK: - Customise
 
 struct CustomiseView: View {
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppState.self) private var appState
 
-    // Saved profile information
-    @AppStorage("sproutAvatar")
-    private var savedAvatar = "Sprout"
+    @State private var buddy: BuddyKind = .sprout
+    @State private var background: IconBackground = .cream
 
-    @AppStorage("sproutProfileName")
-    private var savedName = "Sprout"
-
-    @AppStorage("sproutFrameColour")
-    private var savedFrameColour = "Cream"
-
-    // Current editing selections
-    @State private var selectedAvatar = "Sprout"
-    @State private var profileName = "Sprout"
-    @State private var selectedFrameColour = "Cream"
-    @State private var showSaved = false
-
-    // MARK: - Brand Colours
-
-    private let forestGreen = Color(
-        red: 88.0 / 255,
-        green: 123.0 / 255,
-        blue: 61.0 / 255
-    )
-
-    private let warmCream = Color(
-        red: 247.0 / 255,
-        green: 243.0 / 255,
-        blue: 233.0 / 255
-    )
-
-    private let sageMist = Color(
-        red: 220.0 / 255,
-        green: 233.0 / 255,
-        blue: 197.0 / 255
-    )
-
-    // MARK: - Avatar Options
-
-    private let avatars = [
-        "Sprout",
-        "Puppy",
-        "Kitty",
-        "Cow",
-        "Pigtails",
-        "Glasses",
-        "Bunny",
-        "Bear",
-        "Panda"
-    ]
-
-    // MARK: - Frame Colours
-
-    private let frameColours: [(name: String, colour: Color)] = [
-        (
-            "Cream",
-            Color(red: 247/255, green: 243/255, blue: 233/255)
-        ),
-        (
-            "Green",
-            Color(red: 166/255, green: 200/255, blue: 120/255)
-        ),
-        (
-            "Blue",
-            Color(red: 213/255, green: 230/255, blue: 239/255)
-        ),
-        (
-            "Orange",
-            Color(red: 232/255, green: 193/255, blue: 141/255)
-        ),
-        (
-            "Purple",
-            Color(red: 224/255, green: 208/255, blue: 242/255)
-        ),
-        (
-            "Pink",
-            Color(red: 246/255, green: 220/255, blue: 227/255)
-        )
-    ]
-
-    private var currentFrameColour: Color {
-        frameColours.first {
-            $0.name == selectedFrameColour
-        }?.colour ?? warmCream
-    }
-
-    private let avatarColumns = [
-        GridItem(.flexible(), spacing: 12),
-        GridItem(.flexible(), spacing: 12),
-        GridItem(.flexible(), spacing: 12)
-    ]
-
-    // MARK: - Main View
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 3)
 
     var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
 
-        ZStack {
-
-            warmCream.ignoresSafeArea()
-
-            ScrollView {
-
-                VStack(alignment: .leading, spacing: 24) {
-
-                    // MARK: - Header
-
-                    HStack {
-
-                        Button {
-                            dismiss()
-                        } label: {
-
-                            Image(systemName: "chevron.left")
-                                .font(.system(
-                                    size: 18,
-                                    weight: .semibold
-                                ))
-                                .foregroundStyle(forestGreen)
-                                .frame(width: 42, height: 42)
-                                .background(Color.white)
-                                .clipShape(Circle())
-                        }
-
-                        Spacer()
-
-                        Text("EDIT PROFILE")
-                            .font(.system(
-                                size: 11,
-                                weight: .bold
-                            ))
-                            .tracking(1.5)
-                            .foregroundStyle(forestGreen)
-
-                        Spacer()
-
-                        Color.clear
-                            .frame(width: 42, height: 42)
-                    }
-
-                    // MARK: - Title
-
-                    VStack(alignment: .leading, spacing: 8) {
-
-                        Text("Make it yours 🌱")
-                            .font(.system(
-                                size: 28,
-                                weight: .bold
-                            ))
-                            .foregroundStyle(forestGreen)
-
-                        Text("Choose a little character that feels like you.")
-                            .font(.system(size: 14))
-                            .foregroundStyle(.gray)
-                    }
-
-                    // MARK: - Profile Preview
-
-                    VStack(spacing: 14) {
-
-                        ZStack {
-
-                            Circle()
-                                .fill(currentFrameColour)
-                                .frame(width: 144, height: 144)
-
-                            Circle()
-                                .stroke(
-                                    forestGreen.opacity(0.65),
-                                    lineWidth: 2
-                                )
-                                .frame(width: 144, height: 144)
-
-                            Image("buddy-\(selectedAvatar.lowercased())-head")
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 112, height: 112)
-                                .clipShape(Circle())
-                        }
-
-                        Text(
-                            profileName.trimmingCharacters(
-                                in: .whitespacesAndNewlines
-                            ).isEmpty ? "Sprout" : profileName
-                        )
-                        .font(.system(
-                            size: 23,
-                            weight: .bold
-                        ))
-                        .foregroundStyle(forestGreen)
-
-                        Text("Your profile preview")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.gray)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 24)
-                    .background(Color.white)
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: 24)
-                    )
-
-                    // MARK: - Choose Avatar
-
-                    VStack(alignment: .leading, spacing: 16) {
-
-                        Text("Choose your avatar")
-                            .font(.system(
-                                size: 19,
-                                weight: .bold
-                            ))
-                            .foregroundStyle(forestGreen)
-
-                        LazyVGrid(
-                            columns: avatarColumns,
-                            spacing: 12
-                        ) {
-
-                            ForEach(avatars, id: \.self) { avatar in
-
-                                Button {
-
-                                    withAnimation(.easeInOut(duration: 0.2)) {
-                                        selectedAvatar = avatar
-                                    }
-
-                                } label: {
-
-                                    VStack(spacing: 8) {
-
-                                        Image("buddy-\(avatar.lowercased())")
-                                            .resizable()
-                                            .scaledToFit()
-                                            .frame(height: 76)
-
-                                        Text(avatar)
-                                            .font(.system(
-                                                size: 12,
-                                                weight: .semibold
-                                            ))
-                                            .foregroundStyle(forestGreen)
-                                    }
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: 115)
-                                    .background(
-                                        selectedAvatar == avatar
-                                        ? sageMist.opacity(0.65)
-                                        : warmCream
-                                    )
-                                    .clipShape(
-                                        RoundedRectangle(
-                                            cornerRadius: 17
-                                        )
-                                    )
-                                    .overlay {
-
-                                        RoundedRectangle(
-                                            cornerRadius: 17
-                                        )
-                                        .stroke(
-                                            selectedAvatar == avatar
-                                            ? forestGreen
-                                            : Color(
-                                                red: 232/255,
-                                                green: 222/255,
-                                                blue: 202/255
-                                            ),
-                                            lineWidth:
-                                                selectedAvatar == avatar
-                                                ? 2.5 : 1
-                                        )
-                                    }
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-                    .padding(18)
-                    .background(Color.white)
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: 22)
-                    )
-
-                    // MARK: - Change Name
-
-                    VStack(alignment: .leading, spacing: 14) {
-
-                        Text("Change your name")
-                            .font(.system(
-                                size: 19,
-                                weight: .bold
-                            ))
-                            .foregroundStyle(forestGreen)
-
-                        TextField(
-                            "Enter your name",
-                            text: $profileName
-                        )
-                        .font(.system(size: 16))
-                        .foregroundStyle(forestGreen)
-                        .padding(15)
-                        .background(warmCream)
-                        .clipShape(
-                            RoundedRectangle(cornerRadius: 14)
-                        )
-                        .textInputAutocapitalization(.words)
-                        .autocorrectionDisabled()
-                    }
-                    .padding(18)
-                    .background(Color.white)
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: 22)
-                    )
-
-                    // MARK: - Change Frame Colour
-
-                    VStack(alignment: .leading, spacing: 16) {
-
-                        Text("Choose your frame colour")
-                            .font(.system(
-                                size: 19,
-                                weight: .bold
-                            ))
-                            .foregroundStyle(forestGreen)
-
-                        Text("Pick a pastel colour for your avatar frame.")
-                            .font(.system(size: 13))
-                            .foregroundStyle(.gray)
-
-                        LazyVGrid(
-                            columns: avatarColumns,
-                            spacing: 18
-                        ) {
-
-                            ForEach(
-                                frameColours,
-                                id: \.name
-                            ) { option in
-
-                                Button {
-
-                                    withAnimation(.easeInOut(duration: 0.2)) {
-                                        selectedFrameColour = option.name
-                                    }
-
-                                } label: {
-
-                                    VStack(spacing: 10) {
-
-                                        ZStack {
-
-                                            Circle()
-                                                .fill(option.colour)
-                                                .frame(
-                                                    width: 58,
-                                                    height: 58
-                                                )
-
-                                            if selectedFrameColour == option.name {
-
-                                                Image(
-                                                    systemName: "checkmark"
-                                                )
-                                                .font(.system(
-                                                    size: 18,
-                                                    weight: .bold
-                                                ))
-                                                .foregroundStyle(forestGreen)
-                                            }
-                                        }
-                                        .overlay {
-
-                                            Circle()
-                                                .stroke(
-                                                    selectedFrameColour == option.name
-                                                    ? forestGreen
-                                                    : Color.clear,
-                                                    lineWidth: 2.5
-                                                )
-                                                .frame(
-                                                    width: 65,
-                                                    height: 65
-                                                )
-                                        }
-
-                                        Text(option.name)
-                                            .font(.system(
-                                                size: 12,
-                                                weight: .medium
-                                            ))
-                                            .foregroundStyle(forestGreen)
-                                    }
-                                    .frame(maxWidth: .infinity)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-                    .padding(18)
-                    .background(Color.white)
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: 22)
-                    )
-
-                    // MARK: - Save Button
-
-                    Button {
-
-                        saveProfile()
-
-                    } label: {
-
-                        Text("Save Changes")
-                            .font(.system(
-                                size: 16,
-                                weight: .semibold
-                            ))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .background(forestGreen)
-                            .clipShape(Capsule())
-                    }
-
-                    Spacer(minLength: 20)
+                // Preview
+                VStack(spacing: 10) {
+                    ProfileAvatar(buddy: buddy, background: background.rawValue, size: 150)
+                    Text(BuddyView.name(for: buddy))
+                        .font(.sprout(22, .bold))
+                        .foregroundStyle(Color.sproutGreenDark)
+                    Text("This is how your profile icon looks.")
+                        .font(.sprout(13, .semibold))
+                        .foregroundStyle(Color.sproutMuted)
                 }
-                .padding(18)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 20)
+                .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 24))
+
+                // Character
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Choose your character")
+                        .font(.sprout(19, .heavy))
+                        .foregroundStyle(Color.sproutInk)
+
+                    LazyVGrid(columns: columns, spacing: 12) {
+                        ForEach(BuddyKind.allCases, id: \.self) { option in
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.2)) { buddy = option }
+                            } label: {
+                                VStack(spacing: 6) {
+                                    BuddyView(kind: option, size: 70)
+                                    Text(BuddyView.name(for: option))
+                                        .font(.sprout(12, .heavy))
+                                        .foregroundStyle(Color.sproutInk)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 10)
+                                .background(buddy == option ? Color.sproutGreenSoft : Color.sproutCream, in: RoundedRectangle(cornerRadius: 18))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 18)
+                                        .stroke(buddy == option ? Color.sproutGreen : Color.sproutBorder, lineWidth: buddy == option ? 2.5 : 1)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(buddy == option ? .isSelected : [])
+                        }
+                    }
+                }
+                .padding(16)
+                .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 22))
+
+                // Icon background
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Change icon background")
+                        .font(.sprout(19, .heavy))
+                        .foregroundStyle(Color.sproutInk)
+                    Text("Pick a colour to sit behind your character.")
+                        .font(.sprout(13, .semibold))
+                        .foregroundStyle(Color.sproutMuted)
+
+                    LazyVGrid(columns: columns, spacing: 16) {
+                        ForEach(IconBackground.allCases, id: \.self) { option in
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.2)) { background = option }
+                            } label: {
+                                VStack(spacing: 8) {
+                                    ZStack {
+                                        Circle()
+                                            .fill(option.color)
+                                            .frame(width: 56, height: 56)
+                                        if background == option {
+                                            Image(systemName: "checkmark")
+                                                .font(.system(size: 18, weight: .bold))
+                                                .foregroundStyle(Color.sproutGreenDark)
+                                        }
+                                    }
+                                    .overlay(
+                                        Circle()
+                                            .stroke(background == option ? Color.sproutGreen : Color.sproutBorder, lineWidth: background == option ? 2.5 : 1)
+                                            .frame(width: 64, height: 64)
+                                    )
+                                    Text(option.label)
+                                        .font(.sprout(12, .bold))
+                                        .foregroundStyle(Color.sproutInk)
+                                }
+                                .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(option.label)
+                            .accessibilityAddTraits(background == option ? .isSelected : [])
+                        }
+                    }
+                }
+                .padding(16)
+                .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 22))
+
+                PillButton(title: "Save", fullWidth: true) {
+                    appState.updateProfile(
+                        name: appState.user.name,
+                        buddy: buddy,
+                        colour: background.rawValue
+                    )
+                    dismiss()
+                }
             }
+            .padding(18)
+        }
+        .background(Color.sproutCream)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            HStack {
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(Color.sproutGreenDark)
+                        .frame(width: 42, height: 42)
+                        .background(Color.white, in: Circle())
+                }
+                .accessibilityLabel("Close without saving")
+                Spacer()
+                Text("CUSTOMISE")
+                    .font(.sprout(12, .heavy))
+                    .tracking(1.2)
+                    .foregroundStyle(Color.sproutGreenDark)
+                Spacer()
+                Color.clear.frame(width: 42, height: 42)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .background(Color.sproutCream.ignoresSafeArea(edges: .top))
         }
         .onAppear {
-
-            selectedAvatar = savedAvatar
-            profileName = savedName
-            selectedFrameColour = savedFrameColour
+            buddy = appState.user.buddyKind
+            background = IconBackground(rawValue: appState.user.colour) ?? .cream
         }
-        .alert(
-            "Profile updated! 🌱",
-            isPresented: $showSaved
-        ) {
-
-            Button("Done") {
-                dismiss()
-            }
-
-        } message: {
-
-            Text("Your avatar, name and frame colour have been saved.")
-        }
-    }
-
-    // MARK: - Save Profile
-
-    private func saveProfile() {
-
-        let cleanedName = profileName.trimmingCharacters(
-            in: .whitespacesAndNewlines
-        )
-
-        savedAvatar = selectedAvatar
-        savedName = cleanedName.isEmpty ? "Sprout" : cleanedName
-        savedFrameColour = selectedFrameColour
-
-        showSaved = true
     }
 }
 
-// MARK: - Preview
-
 #Preview {
     CustomiseView()
+        .environment(AppState(preview: true))
 }
