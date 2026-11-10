@@ -17,6 +17,7 @@ struct ReflectionQuestionsView: View {
     @State private var again: Again?
     @State private var note = ""
     @State private var saved = false
+    @State private var saving = false
     @State private var loaded = false
     @FocusState private var noteFocused: Bool
 
@@ -68,14 +69,22 @@ struct ReflectionQuestionsView: View {
                         }
                     }
 
+                    // Each question opens after the one before is answered
+                    if feel != nil {
                     question(2, "Did it help?") {
                         chips(Helped.allCases, selection: helped, label: { ReflectionLogic.label(for: $0) }) { helped = $0 }
                     }
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    }
 
+                    if helped != nil {
                     question(3, "Would you do it again?") {
                         chips(Again.allCases, selection: again, label: { ReflectionLogic.label(for: $0) }) { again = $0 }
                     }
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    }
 
+                    if again != nil {
                     question(4, "Anything you noticed? (optional)") {
                         TextEditor(text: $note)
                             .font(.sprout(15, .semibold))
@@ -91,25 +100,40 @@ struct ReflectionQuestionsView: View {
                                 .frame(maxWidth: .infinity, alignment: .trailing)
                         }
                     }
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    }
 
                     if saved {
                         Label(
-                            challenge == nil ? "Saved" : "Saved! Your tree grew a little",
+                            challenge == nil ? "Saved" : "Saved. Your tree grew a little",
                             systemImage: "checkmark.circle.fill"
                         )
                         .font(.sprout(16, .heavy))
                         .foregroundStyle(Color.sproutGreen)
                         .frame(maxWidth: .infinity)
-                    } else {
+                    } else if saving {
+                        HStack(spacing: 10) {
+                            ProgressView()
+                            Text("Saving…")
+                                .font(.sprout(16, .heavy))
+                                .foregroundStyle(Color.sproutGreenDark)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                    } else if again != nil {
                         PillButton(title: "Save reflection", fullWidth: true) {
                             save()
                         }
-                        .opacity(feel == nil ? 0.45 : 1)
-                        .disabled(feel == nil)
+                        .transition(.opacity)
                     }
                 }
                 .padding(20)
+                .animation(.easeInOut(duration: 0.3), value: feel)
+                .animation(.easeInOut(duration: 0.3), value: helped)
+                .animation(.easeInOut(duration: 0.3), value: again)
             }
+            .sensoryFeedback(.selection, trigger: feel)
+            .sensoryFeedback(.success, trigger: saved) { _, done in done }
             .scrollDismissesKeyboard(.interactively)
             .background(Color.sproutCream)
             .onAppear(perform: loadToday)
@@ -163,19 +187,24 @@ struct ReflectionQuestionsView: View {
     }
 
     private func save() {
-        guard let feel else { return }
+        guard let feel, !saving else { return }
         noteFocused = false
-        appState.reflect(
-            on: challenge,
-            feel: feel,
-            helped: helped ?? .notSure,
-            again: again ?? .maybe,
-            note: note
-        )
-        withAnimation { saved = true }
-        // Close automatically after a moment, so there's no extra tap
+        withAnimation { saving = true }
         Task {
-            try? await Task.sleep(for: .seconds(0.8))
+            try? await Task.sleep(for: .seconds(0.7))
+            appState.reflect(
+                on: challenge,
+                feel: feel,
+                helped: helped ?? .notSure,
+                again: again ?? .maybe,
+                note: note
+            )
+            withAnimation {
+                saving = false
+                saved = true
+            }
+            // Close automatically after a moment, so there's no extra tap
+            try? await Task.sleep(for: .seconds(0.9))
             if let onSaved {
                 onSaved()
             } else {

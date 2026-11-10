@@ -10,22 +10,27 @@ import SwiftUI
 // Bottom bar: Garden, Challenges, Reflect
 
 struct ContentView: View {
+	@Environment(AppState.self) private var appState
+
 	var body: some View {
-		TabView {
+		TabView(selection: Bindable(appState).selectedTab) {
 			GardenView()
 				.tabItem {
 					Label("Garden", systemImage: "leaf.fill")
 				}
-			
+				.tag(SproutTab.garden)
+
 			ChallengesView()
 				.tabItem {
 					Label("Challenges", systemImage: "flag.fill")
 				}
-			
+				.tag(SproutTab.challenges)
+
 			ReflectView()
 				.tabItem {
 					Label("Reflect", systemImage: "book.fill")
 				}
+				.tag(SproutTab.reflect)
 		}
 		.tint(Color.sproutGreenDark)
 	}
@@ -34,4 +39,5 @@ struct ContentView: View {
 #Preview {
 	ContentView()
 		.environment(AppState(preview: true))
+		.environment(AccountService())
 }

@@ -101,6 +101,7 @@ struct LearnTopicView: View {
     var topic: LearnTopic
 
     @State private var earned: Int?
+    @State private var learning = false
 
     var body: some View {
         NavigationStack {
@@ -151,7 +152,7 @@ struct LearnTopicView: View {
 
                     if appState.hasLearnedThisWeek(topic) {
                         Label(
-                            earned.map { "Learned! +\($0) points for your \(topic.tree.name.lowercased()) tree" }
+                            earned.map { "Learned. +\($0) points for your \(topic.tree.name.lowercased()) tree" }
                                 ?? "You’ve learned this one this week",
                             systemImage: "checkmark.circle.fill"
                         )
@@ -159,9 +160,25 @@ struct LearnTopicView: View {
                         .foregroundStyle(Color.sproutGreen)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
+                    } else if learning {
+                        HStack(spacing: 10) {
+                            ProgressView()
+                            Text("Growing your tree…")
+                                .font(.sprout(16, .heavy))
+                                .foregroundStyle(Color.sproutGreenDark)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
                     } else {
                         PillButton(title: "I’ve learned this (+\(GrowthLogic.guidePoints))", fullWidth: true) {
-                            withAnimation { earned = appState.markLearned(topic) }
+                            learning = true
+                            Task {
+                                try? await Task.sleep(for: .seconds(0.8))
+                                withAnimation {
+                                    earned = appState.markLearned(topic)
+                                    learning = false
+                                }
+                            }
                         }
                     }
 
@@ -169,6 +186,7 @@ struct LearnTopicView: View {
                 .padding(20)
             }
             .background(Color.sproutCream)
+            .sensoryFeedback(.success, trigger: earned) { _, new in new != nil }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }

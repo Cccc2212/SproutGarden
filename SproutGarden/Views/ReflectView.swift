@@ -11,6 +11,7 @@ struct ReflectView: View {
     @State private var showAllReflections = false
     @State private var showMonths = false
     @State private var savedMessage = false
+    @State private var saving = false
     @State private var loadedToday = false
     @FocusState private var noteFocused: Bool
 
@@ -76,7 +77,7 @@ struct ReflectView: View {
                     .padding(.vertical, 6)
                     .background(isToday ? Color.sproutGreenSoft : Color.clear, in: RoundedRectangle(cornerRadius: 12))
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(day.date.formatted(.dateTime.weekday(.wide)) + ", " + (day.feel.map { ReflectionLogic.label(for: $0) } ?? day.mood.map { CheckInLogic.label(for: $0) } ?? "nothing logged"))
+                    .accessibilityLabel(dayLabel(date: day.date, feel: day.feel, mood: day.mood))
                 }
             }
 
@@ -111,6 +112,13 @@ struct ReflectView: View {
         .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color.sproutBorder, lineWidth: 1))
     }
 
+    private func dayLabel(date: Date, feel: Feel?, mood: Mood?) -> String {
+        let weekday = date.formatted(.dateTime.weekday(.wide))
+        if let feel { return weekday + ", " + ReflectionLogic.label(for: feel) }
+        if let mood { return weekday + ", " + CheckInLogic.label(for: mood) }
+        return weekday + ", nothing logged"
+    }
+
     // MARK: - Today's reflection
 
     private var todayCard: some View {
@@ -132,6 +140,22 @@ struct ReflectView: View {
                     .background(Color.sproutGreenSoft, in: RoundedRectangle(cornerRadius: 12))
             }
 
+            feelGrid
+
+            // The note and save button open once a feeling is picked
+            if feel != nil {
+                noteSection
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .padding(16)
+        .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 22))
+        .animation(.easeInOut(duration: 0.3), value: feel)
+        .sensoryFeedback(.selection, trigger: feel)
+        .sensoryFeedback(.success, trigger: savedMessage) { _, done in done }
+    }
+
+    private var feelGrid: some View {
             LazyVGrid(columns: feelColumns, spacing: 10) {
                 ForEach(Feel.allCases, id: \.self) { option in
                     Button {
@@ -152,7 +176,10 @@ struct ReflectView: View {
                     .accessibilityAddTraits(feel == option ? .isSelected : [])
                 }
             }
+    }
 
+    private var noteSection: some View {
+            VStack(alignment: .leading, spacing: 14) {
             Text("What made you feel this way?")
                 .font(.sprout(15, .heavy))
                 .foregroundStyle(Color.sproutInk)
@@ -188,18 +215,21 @@ struct ReflectView: View {
                 }
             }
 
-            PillButton(title: appState.todaysReflection == nil ? "Save reflection" : "Update today’s reflection", fullWidth: true) {
-                save()
+            if saving {
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text("Saving…")
+                        .font(.sprout(16, .heavy))
+                        .foregroundStyle(Color.sproutGreenDark)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+            } else {
+                PillButton(title: appState.todaysReflection == nil ? "Save reflection" : "Update today’s reflection", fullWidth: true) {
+                    save()
+                }
             }
-            .opacity(canSave ? 1 : 0.45)
-            .disabled(!canSave)
-        }
-        .padding(16)
-        .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 22))
-    }
-
-    private var canSave: Bool {
-        feel != nil || !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            }
     }
 
     // MARK: - Recent reflections
@@ -274,16 +304,25 @@ struct ReflectView: View {
     // MARK: - Save
 
     private func save() {
+        guard !saving else { return }
         noteFocused = false
-        let existing = appState.todaysReflection
-        appState.reflect(
-            on: nil,
-            feel: feel ?? existing?.feel ?? .notSure,
-            helped: existing?.helped ?? .notSure,
-            again: existing?.again ?? .maybe,
-            note: note
-        )
-        withAnimation { savedMessage = true }
+        savedMessage = false
+        withAnimation { saving = true }
+        Task {
+            try? await Task.sleep(for: .seconds(0.7))
+            let existing = appState.todaysReflection
+            appState.reflect(
+                on: existing?.challengeId.flatMap { appState.challenge(id: $0) },
+                feel: feel ?? existing?.feel ?? .notSure,
+                helped: existing?.helped ?? .notSure,
+                again: existing?.again ?? .maybe,
+                note: note
+            )
+            withAnimation {
+                saving = false
+                savedMessage = true
+            }
+        }
     }
 
     /// Fill in today's reflection so it can be edited.

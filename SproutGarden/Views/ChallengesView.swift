@@ -9,7 +9,6 @@ struct ChallengesView: View {
     @State private var filter: TreeKind?
     @State private var showCreate = false
     @State private var openChallenge: Challenge?
-    @State private var showIdeas = true
     @State private var showAllIdeas = false
 
     private var filtered: [Challenge] {
@@ -101,46 +100,31 @@ struct ChallengesView: View {
         }
     }
 
-    // MARK: - All challenges (collapsible, 3 shown first)
+    // MARK: - All challenges (3 shown first)
 
     private var ideasSection: some View {
         let shown = showAllIdeas ? ideas : Array(ideas.prefix(3))
         return VStack(alignment: .leading, spacing: 10) {
-            Button {
-                withAnimation(.easeOut(duration: 0.2)) { showIdeas.toggle() }
-            } label: {
-                HStack {
-                    Text("Challenges")
-                        .font(.sprout(19, .heavy))
-                        .foregroundStyle(Color.sproutInk)
-                    Text("\(ideas.count)")
-                        .font(.sprout(13, .heavy))
-                        .foregroundStyle(Color.sproutMuted)
-                    Spacer()
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(Color.sproutGreenDark)
-                        .rotationEffect(.degrees(showIdeas ? 0 : -90))
-                }
-                .frame(minHeight: 40)
-                .contentShape(Rectangle())
+            HStack(alignment: .firstTextBaseline) {
+                Text("Challenges")
+                    .font(.sprout(19, .heavy))
+                    .foregroundStyle(Color.sproutInk)
+                Text("\(ideas.count)")
+                    .font(.sprout(13, .heavy))
+                    .foregroundStyle(Color.sproutMuted)
             }
-            .buttonStyle(.plain)
-            .accessibilityValue(showIdeas ? "Expanded" : "Collapsed")
 
-            if showIdeas {
-                ForEach(shown) { challenge in
-                    challengeButton(challenge)
+            ForEach(shown) { challenge in
+                challengeButton(challenge)
+            }
+            if ideas.count > 3 {
+                Button(showAllIdeas ? "Show less" : "Show all \(ideas.count)") {
+                    withAnimation(.easeOut(duration: 0.2)) { showAllIdeas.toggle() }
                 }
-                if ideas.count > 3 {
-                    Button(showAllIdeas ? "Show less" : "Show all \(ideas.count)") {
-                        withAnimation(.easeOut(duration: 0.2)) { showAllIdeas.toggle() }
-                    }
-                    .font(.sprout(14, .heavy))
-                    .foregroundStyle(Color.sproutGreenDark)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-                }
+                .font(.sprout(14, .heavy))
+                .foregroundStyle(Color.sproutGreenDark)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
             }
         }
     }

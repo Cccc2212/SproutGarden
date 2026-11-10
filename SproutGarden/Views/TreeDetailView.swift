@@ -106,6 +106,10 @@ struct TreeDetailView: View {
                 Text("This week’s growth")
                     .font(.sprout(18, .heavy))
                     .foregroundStyle(Color.sproutInk)
+                InfoButton(
+                    title: "How growth works",
+                    message: "Learn (+\(GrowthLogic.guidePoints)), do a challenge (+\(GrowthLogic.challengePoints)) or reflect (+\(GrowthLogic.reflectionPoints)). This week a tree needs \(growth.target) points to bloom. Once it blooms it stays full and adds 1 to your total trees. Every week trees start fresh, and the target goes up by \(GrowthLogic.weeklyIncrease) (up to \(GrowthLogic.maxTarget)), so it gets a little harder as you grow."
+                )
                 Spacer()
                 Text("\(growth.points) / \(growth.target)")
                     .font(.sprout(14, .heavy))
@@ -118,18 +122,12 @@ struct TreeDetailView: View {
                 if let left = growth.pointsToNextStage, let next = growth.stage.next {
                     Text("\(left) more points to become a \(next.name).")
                 } else {
-                    Text("Fully grown! It stays in bloom until the week ends, and it’s been added to your total trees.")
+                    Text("Fully grown. It stays in bloom until the week ends, and it’s been added to your total trees.")
                 }
             }
             .font(.sprout(13, .semibold))
             .foregroundStyle(Color.sproutMuted)
 
-            CollapsibleSection("How growth works") {
-                Text("Learn (+\(GrowthLogic.guidePoints)), do a challenge (+\(GrowthLogic.challengePoints)) or reflect (+\(GrowthLogic.reflectionPoints)). This week a tree needs \(growth.target) points to bloom. Once it blooms it stays full and adds 1 to your total trees. Every week trees start fresh, and the target goes up by \(GrowthLogic.weeklyIncrease) (up to \(GrowthLogic.maxTarget)), so it gets a little harder as you grow.")
-                    .font(.sprout(13, .semibold))
-                    .foregroundStyle(Color.sproutMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
         .padding(16)
         .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 24))
