@@ -114,6 +114,13 @@ final class AppState {
         data = AppData.newUser()
     }
 
+    /// Clears check-ins, reflections, challenges and growth, but keeps the name and character.
+    func resetGarden() {
+        let user = data.user
+        resetAll()
+        updateProfile(name: user.name, buddy: user.buddyKind, colour: user.colour)
+    }
+
     // MARK: - Check-ins
 
     var todaysCheckIn: CheckIn? { CheckInLogic.checkIn(on: Date(), in: data) }

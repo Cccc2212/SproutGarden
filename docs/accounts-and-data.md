@@ -33,3 +33,11 @@ service cloud.firestore {
 ```
 
 Don't add the packages without the plist: the app will crash on launch.
+
+# Reminders (notifications)
+- Real iPhone notifications, scheduled on the phone (no server). File: `Logic/Reminders.swift`.
+- Off until the user turns on **Daily reminders** in Profile (iOS then asks for permission).
+- Planned 7 days ahead each time the app closes. Today's check-in and reflect reminders are skipped if already done.
+- The bell screen shows today's reminders that have already gone off.
+- To add one, add a line to `Reminders.all`, e.g.
+  `Reminder(id: "walk", hour: 17, minute: 0, title: "Quick walk{name}?", body: "Ten minutes outside.", icon: "figure.walk", tree: .physical)`

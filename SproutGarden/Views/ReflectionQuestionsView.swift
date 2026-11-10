@@ -50,7 +50,7 @@ struct ReflectionQuestionsView: View {
                         LazyVGrid(columns: feelColumns, spacing: 10) {
                             ForEach(Feel.allCases, id: \.self) { option in
                                 Button {
-                                    feel = option
+                                    pickFeel(option)
                                 } label: {
                                     VStack(spacing: 6) {
                                         MoodFace(feel: option, size: 40)
@@ -70,22 +70,28 @@ struct ReflectionQuestionsView: View {
                     }
 
                     // Each question opens after the one before is answered
-                    if feel != nil {
-                    question(2, "Did it help?") {
-                        chips(Helped.allCases, selection: helped, label: { ReflectionLogic.label(for: $0) }) { helped = $0 }
+                    // Questions 2-4 change with the feeling picked above
+                    if let feel {
+                    question(2, ReflectionPrompts.helpedQuestion(for: feel)) {
+                        chips(ReflectionPrompts.helpedOptions(for: feel), selection: helped,
+                              label: { ReflectionPrompts.helpedLabel($0, for: feel) }) { helped = $0 }
                     }
+                    .id("helped-\(feel)")
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
                     }
 
-                    if helped != nil {
-                    question(3, "Would you do it again?") {
-                        chips(Again.allCases, selection: again, label: { ReflectionLogic.label(for: $0) }) { again = $0 }
+                    if let feel, helped != nil {
+                    question(3, ReflectionPrompts.againQuestion(for: feel)) {
+                        chips(ReflectionPrompts.againOptions(for: feel), selection: again,
+                              label: { ReflectionPrompts.againLabel($0, for: feel) }) { again = $0 }
                     }
+                    .id("again-\(feel)")
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
                     }
 
-                    if again != nil {
-                    question(4, "Anything you noticed? (optional)") {
+                    if let feel, again != nil {
+                    question(4, ReflectionPrompts.notePrompt(for: feel) + " (optional)") {
+                        TagChips(tags: ReflectionPrompts.tags(for: feel), note: $note)
                         TextEditor(text: $note)
                             .font(.sprout(15, .semibold))
                             .focused($noteFocused)
@@ -184,6 +190,13 @@ struct ReflectionQuestionsView: View {
                 .accessibilityAddTraits(isOn ? .isSelected : [])
             }
         }
+    }
+
+    /// Picking a new feeling clears answers that don't fit it any more.
+    private func pickFeel(_ option: Feel) {
+        feel = option
+        if let current = helped, !ReflectionPrompts.helpedOptions(for: option).contains(current) { helped = nil }
+        if let current = again, !ReflectionPrompts.againOptions(for: option).contains(current) { again = nil }
     }
 
     private func save() {
