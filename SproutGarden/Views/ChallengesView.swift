@@ -32,7 +32,7 @@ struct ChallengesView: View {
         }
         .background(Color.sproutCream)
         .safeAreaInset(edge: .top, spacing: 0) {
-            SproutHeader(title: "Challenges")
+            SproutTopBar(title: "Challenges")
         }
         .sheet(isPresented: $showCreate) {
             CreateChallengeView()
@@ -144,4 +144,5 @@ struct ChallengesView: View {
 #Preview {
     ChallengesView()
         .environment(AppState(preview: true))
+        .environment(AccountService())
 }

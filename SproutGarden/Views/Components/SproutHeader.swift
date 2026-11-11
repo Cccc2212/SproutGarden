@@ -26,7 +26,7 @@ struct SproutHeader<Trailing: View>: View {
                 if let onLogoTap {
                     Button(action: onLogoTap) { logo }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Customise your character")
+                        .accessibilityLabel("Profile")
                 } else {
                     logo
                         .accessibilityHidden(true)
@@ -66,12 +66,53 @@ extension SproutHeader where Trailing == EmptyView {
     }
 }
 
+// MARK: - Top bar with profile and notifications
+// The same on Garden, Challenges and Reflect: tap your character for Profile,
+// tap the bell for Notifications.
+// Usage: .safeAreaInset(edge: .top, spacing: 0) { SproutTopBar(title: "Challenges") }
+
+struct SproutTopBar: View {
+    var title: String = "Sprout"
+
+    @Environment(AppState.self) private var appState
+    @Environment(AccountService.self) private var account
+    @State private var showProfile = false
+    @State private var showNotifications = false
+
+    var body: some View {
+        SproutHeader(title: title, onLogoTap: { showProfile = true }) {
+            Button {
+                showNotifications = true
+            } label: {
+                Image(systemName: "bell.fill")
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(Color.sproutGreenDark)
+                    .frame(width: 44, height: 44)
+                    .background(Color.sproutCard, in: Circle())
+                    .overlay(Circle().stroke(Color.sproutBorder, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Notifications")
+        }
+        .sheet(isPresented: $showProfile) {
+            CustomiseView()
+                .environment(appState)
+                .environment(account)
+        }
+        .sheet(isPresented: $showNotifications) {
+            NotificationsView()
+                .environment(appState)
+        }
+    }
+}
+
 #Preview {
     ScrollView {
         Text("Content")
     }
     .safeAreaInset(edge: .top, spacing: 0) {
-        SproutHeader(title: "Challenges")
+        SproutTopBar(title: "Challenges")
     }
     .environment(AppState(preview: true))
+    .environment(AccountService())
 }

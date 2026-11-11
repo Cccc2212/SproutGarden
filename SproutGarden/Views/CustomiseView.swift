@@ -13,6 +13,7 @@ struct CustomiseView: View {
     @State private var buddy: BuddyKind = .sprout
     @State private var background: IconBackground = .cream
     @State private var showTour = false
+    @State private var showPasswordReset = false
     @State private var loggingOut = false
     @State private var confirmLogOut = false
     @State private var confirmReset = false
@@ -94,6 +95,11 @@ struct CustomiseView: View {
             .padding(.vertical, 8)
             .background(Color.sproutCream.ignoresSafeArea(edges: .top))
         }
+        .sheet(isPresented: $showPasswordReset) {
+            ForgotPasswordView(email: account.account?.email ?? "")
+                .environment(account)
+                .presentationDetents([.medium])
+        }
         .sheet(isPresented: $showTour) {
             TutorialView { showTour = false }
         }
@@ -140,6 +146,16 @@ struct CustomiseView: View {
             }
 
             Divider()
+
+            if let current = account.account, !current.isGuest {
+                Button {
+                    showPasswordReset = true
+                } label: {
+                    Label("Change password", systemImage: "key")
+                        .font(.sprout(15, .bold))
+                        .foregroundStyle(Color.sproutGreenDark)
+                }
+            }
 
             Button {
                 showTour = true

@@ -9,8 +9,6 @@ struct GardenView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     @State private var showCheckIn = false
-    @State private var showProfile = false
-    @State private var showNotifications = false
     @State private var selectedTree: GardenTreeSelection?
 
     var body: some View {
@@ -28,35 +26,13 @@ struct GardenView: View {
         }
         .background(Color.sproutCream)
         .safeAreaInset(edge: .top, spacing: 0) {
-            SproutHeader(onLogoTap: { showProfile = true }) {
-                Button {
-                    showNotifications = true
-                } label: {
-                    Image(systemName: "bell.fill")
-                        .font(.system(size: 19, weight: .semibold))
-                        .foregroundStyle(Color.sproutGreenDark)
-                        .frame(width: 44, height: 44)
-                        .background(Color.sproutCard, in: Circle())
-                        .overlay(Circle().stroke(Color.sproutBorder, lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Notifications")
-            }
+            SproutTopBar(title: "Sprout")
         }
 
         // MARK: - Sheets
 
         .sheet(isPresented: $showCheckIn) {
             CheckInView()
-                .environment(appState)
-        }
-        .sheet(isPresented: $showProfile) {
-            CustomiseView()
-                .environment(appState)
-                .environment(account)
-        }
-        .sheet(isPresented: $showNotifications) {
-            NotificationsView()
                 .environment(appState)
         }
         .sheet(item: $selectedTree) { selection in

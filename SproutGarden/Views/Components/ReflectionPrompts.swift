@@ -1,88 +1,90 @@
 import SwiftUI
 
-/// Questions, answers and quick tags that change with the feeling the user picks.
+/// Questions, answers and quick tags that change with the mood the user picks.
+/// Uses the same six moods as the check-in.
 /// Used by ReflectionQuestionsView (after a challenge) and ReflectView (daily).
 enum ReflectionPrompts {
 
-    private static func isPositive(_ feel: Feel) -> Bool {
-        feel == .happy || feel == .energised || feel == .calm
+    private static func isPositive(_ mood: Mood) -> Bool {
+        mood == .happy || mood == .calm
     }
 
     // MARK: Question 2: did it help?
 
-    static func helpedQuestion(for feel: Feel) -> String {
-        switch feel {
-        case .happy, .energised, .calm: return "Did it lift your day?"
+    static func helpedQuestion(for mood: Mood) -> String {
+        switch mood {
+        case .happy, .calm: return "Did it lift your day?"
         case .okay: return "Did it help at all?"
         case .tired: return "Did it help, even a bit?"
-        case .notSure: return "Did anything change?"
+        case .stressed: return "Did it take the edge off?"
+        case .down: return "Did it make things a little lighter?"
         }
     }
 
-    static func helpedOptions(for feel: Feel) -> [Helped] {
-        switch feel {
-        case .happy, .energised, .calm: return [.yes, .aLittle]
+    static func helpedOptions(for mood: Mood) -> [Helped] {
+        switch mood {
+        case .happy, .calm: return [.yes, .aLittle]
         case .okay: return [.yes, .aLittle, .notReally]
-        case .tired: return [.aLittle, .notReally, .notSure]
-        case .notSure: return [.aLittle, .notReally, .notSure]
+        case .tired, .stressed, .down: return [.aLittle, .notReally, .notSure]
         }
     }
 
-    static func helpedLabel(_ helped: Helped, for feel: Feel) -> String {
-        switch (helped, feel) {
-        case (.yes, .happy), (.yes, .energised), (.yes, .calm): return "Yes, a lot"
+    static func helpedLabel(_ helped: Helped, for mood: Mood) -> String {
+        switch (helped, mood) {
+        case (.yes, .happy), (.yes, .calm): return "Yes, a lot"
         case (.aLittle, .tired): return "A bit"
-        case (.aLittle, .notSure): return "Something shifted"
+        case (.aLittle, .stressed): return "A little calmer"
+        case (.aLittle, .down): return "A little lighter"
         case (.notSure, .tired): return "Too tired to tell"
-        case (.notSure, .notSure): return "Still not sure"
+        case (.notSure, .stressed), (.notSure, .down): return "Hard to say"
         default: return ReflectionLogic.label(for: helped)
         }
     }
 
     // MARK: Question 3: again?
 
-    static func againQuestion(for feel: Feel) -> String {
-        switch feel {
-        case .happy, .energised, .calm: return "Do it again soon?"
-        case .okay, .notSure: return "Would you do it again?"
-        case .tired: return "Try it on a better day?"
+    static func againQuestion(for mood: Mood) -> String {
+        switch mood {
+        case .happy, .calm: return "Do it again soon?"
+        case .okay: return "Would you do it again?"
+        case .tired, .stressed, .down: return "Try it again on another day?"
         }
     }
 
-    static func againOptions(for feel: Feel) -> [Again] {
-        isPositive(feel) ? [.yes, .maybe] : [.yes, .maybe, .no]
+    static func againOptions(for mood: Mood) -> [Again] {
+        isPositive(mood) ? [.yes, .maybe] : [.yes, .maybe, .no]
     }
 
-    static func againLabel(_ again: Again, for feel: Feel) -> String {
-        switch (again, feel) {
-        case (.yes, .happy), (.yes, .energised), (.yes, .calm): return "Yes, soon"
-        case (.no, .tired): return "Probably not"
+    static func againLabel(_ again: Again, for mood: Mood) -> String {
+        switch (again, mood) {
+        case (.yes, .happy), (.yes, .calm): return "Yes, soon"
+        case (.no, .tired), (.no, .stressed), (.no, .down): return "Probably not"
         default: return ReflectionLogic.label(for: again)
         }
     }
 
     // MARK: Note
 
-    static func notePrompt(for feel: Feel) -> String {
-        switch feel {
+    static func notePrompt(for mood: Mood) -> String {
+        switch mood {
         case .happy: return "What made today good?"
-        case .energised: return "What gave you energy?"
         case .calm: return "What helped you feel calm?"
         case .okay: return "Anything stand out today?"
+        case .stressed: return "What’s weighing on you?"
         case .tired: return "What wore you out?"
-        case .notSure: return "What’s on your mind?"
+        case .down: return "What made today feel heavy?"
         }
     }
 
     /// Quick tags that add a few words to the note.
-    static func tags(for feel: Feel) -> [String] {
-        switch feel {
+    static func tags(for mood: Mood) -> [String] {
+        switch mood {
         case .happy: return ["Time with friends", "Got things done", "Good weather"]
-        case .energised: return ["Moved my body", "Slept well", "Fresh air"]
         case .calm: return ["Slowed down", "Quiet time", "Less on my plate"]
         case .okay: return ["Pretty normal day", "Hard to start", "Glad I did it"]
+        case .stressed: return ["Deadlines", "Too much on", "Money worries"]
         case .tired: return ["Bad sleep", "Long shift", "Too much study"]
-        case .notSure: return ["Mixed feelings", "Hard to focus", "A lot on my mind"]
+        case .down: return ["Felt alone", "Missing home", "Hard day"]
         }
     }
 }

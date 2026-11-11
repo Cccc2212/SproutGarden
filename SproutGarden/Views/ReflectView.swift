@@ -6,7 +6,7 @@ struct ReflectView: View {
 
     @Environment(AppState.self) private var appState
 
-    @State private var feel: Feel?
+    @State private var mood: Mood?
     @State private var note = ""
     @State private var showAllReflections = false
     @State private var showMonths = false
@@ -14,8 +14,6 @@ struct ReflectView: View {
     @State private var saving = false
     @State private var loadedToday = false
     @FocusState private var noteFocused: Bool
-
-    private let feelColumns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
 
     var body: some View {
         NavigationStack {
@@ -31,10 +29,19 @@ struct ReflectView: View {
             .scrollDismissesKeyboard(.interactively)
             .background(Color.sproutCream)
             .safeAreaInset(edge: .top, spacing: 0) {
-                SproutHeader(title: "Reflect")
+                SproutTopBar(title: "Reflect")
             }
             .toolbar(.hidden, for: .navigationBar)
             .onAppear(perform: loadToday)
+            // Keep the box in step with today's reflection (e.g. saved after a challenge)
+            .onChange(of: appState.todaysReflection?.note) { _, _ in syncFromToday() }
+            .onChange(of: appState.todaysReflection?.mood) { _, _ in syncFromToday() }
+            // Reset garden clears what's typed here too
+            .onChange(of: appState.resetCount) { _, _ in
+                mood = nil
+                note = ""
+                savedMessage = false
+            }
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
@@ -140,53 +147,29 @@ struct ReflectView: View {
                     .background(Color.sproutGreenSoft, in: RoundedRectangle(cornerRadius: 12))
             }
 
-            feelGrid
+            MoodPicker(selection: $mood)
 
             // The note and save button open once a feeling is picked
-            if feel != nil {
+            if mood != nil {
                 noteSection
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
         .padding(16)
         .background(Color.sproutCard, in: RoundedRectangle(cornerRadius: 22))
-        .animation(.easeInOut(duration: 0.3), value: feel)
-        .sensoryFeedback(.selection, trigger: feel)
+        .animation(.easeInOut(duration: 0.3), value: mood)
         .sensoryFeedback(.success, trigger: savedMessage) { _, done in done }
-    }
-
-    private var feelGrid: some View {
-            LazyVGrid(columns: feelColumns, spacing: 10) {
-                ForEach(Feel.allCases, id: \.self) { option in
-                    Button {
-                        feel = option
-                    } label: {
-                        VStack(spacing: 6) {
-                            MoodFace(feel: option, size: 40)
-                            Text(ReflectionLogic.label(for: option))
-                                .font(.sprout(13, .heavy))
-                                .foregroundStyle(Color.sproutInk)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .background(feel == option ? Color.sproutGreenSoft : Color.sproutCream, in: RoundedRectangle(cornerRadius: 16))
-                        .overlay(RoundedRectangle(cornerRadius: 16).stroke(feel == option ? Color.sproutGreen : Color.clear, lineWidth: 2))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(feel == option ? .isSelected : [])
-                }
-            }
     }
 
     private var noteSection: some View {
             VStack(alignment: .leading, spacing: 14) {
-            Text(feel.map { ReflectionPrompts.notePrompt(for: $0) } ?? "What made you feel this way?")
+            Text(mood.map { ReflectionPrompts.notePrompt(for: $0) } ?? "What made you feel this way?")
                 .font(.sprout(15, .heavy))
                 .foregroundStyle(Color.sproutInk)
 
-            if let feel {
-                TagChips(tags: ReflectionPrompts.tags(for: feel), note: $note)
-                    .id(feel)
+            if let mood {
+                TagChips(tags: ReflectionPrompts.tags(for: mood), note: $note)
+                    .id(mood)
             }
 
             TextEditor(text: $note)
@@ -278,10 +261,10 @@ struct ReflectView: View {
 
     private func reflectionRow(_ reflection: Reflection) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            MoodFace(feel: reflection.feel, size: 36)
+            MoodFace(mood: reflection.displayMood, size: 36)
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    Text(ReflectionLogic.label(for: reflection.feel))
+                    Text(CheckInLogic.label(for: reflection.displayMood))
                         .font(.sprout(14, .heavy))
                         .foregroundStyle(Color.sproutInk)
                     Spacer()
@@ -318,7 +301,7 @@ struct ReflectView: View {
             let existing = appState.todaysReflection
             appState.reflect(
                 on: existing?.challengeId.flatMap { appState.challenge(id: $0) },
-                feel: feel ?? existing?.feel ?? .notSure,
+                mood: mood ?? existing?.displayMood ?? .okay,
                 helped: existing?.helped ?? .notSure,
                 again: existing?.again ?? .maybe,
                 note: note
@@ -334,14 +317,19 @@ struct ReflectView: View {
     private func loadToday() {
         guard !loadedToday else { return }
         loadedToday = true
-        if let today = appState.todaysReflection {
-            feel = today.feel
-            note = today.note
-        }
+        syncFromToday()
+    }
+
+    /// Shows today's saved reflection in the box (if there is one).
+    private func syncFromToday() {
+        guard let today = appState.todaysReflection else { return }
+        mood = today.displayMood
+        note = today.note
     }
 }
 
 #Preview {
     ReflectView()
         .environment(AppState(preview: true))
+        .environment(AccountService())
 }

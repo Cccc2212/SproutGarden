@@ -31,13 +31,15 @@ struct SproutAccount: Codable, Equatable {
 }
 
 enum AccountError: LocalizedError {
-    case missingName, invalidEmail, weakPassword, emailTaken, wrongDetails, network, other(String)
+    case missingName, invalidEmail, weakPassword, passwordsDontMatch, emailTaken, wrongDetails, network, needsCloud, other(String)
 
     var errorDescription: String? {
         switch self {
         case .missingName: return "Please add your name."
         case .invalidEmail: return "That email doesn’t look right."
         case .weakPassword: return "Use at least 6 characters for your password."
+        case .passwordsDontMatch: return "The passwords don’t match. Type the same password twice."
+        case .needsCloud: return "Password reset needs the online account system (Firebase)."
         case .emailTaken: return "There’s already an account with that email. Try logging in."
         case .wrongDetails: return "Incorrect details. Check your email and password."
         case .network: return "Couldn’t connect. Check your internet and try again."
@@ -102,12 +104,13 @@ final class AccountService {
 
     // MARK: - Sign up, log in, guest, log out
 
-    func signUp(name: String, email: String, password: String) async throws {
+    func signUp(name: String, email: String, password: String, confirmPassword: String) async throws {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let email = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !name.isEmpty else { throw AccountError.missingName }
         guard email.contains("@"), email.contains(".") else { throw AccountError.invalidEmail }
         guard password.count >= 6 else { throw AccountError.weakPassword }
+        guard password == confirmPassword else { throw AccountError.passwordsDontMatch }
 
         #if canImport(FirebaseAuth) && canImport(FirebaseFirestore)
         do {
@@ -167,6 +170,26 @@ final class AccountService {
             appState?.replaceAll(with: garden)
         }
         appState?.setName(record.name)
+        #endif
+    }
+
+    /// Emails a link to reset the password. The link opens a page where the user
+    /// types a new password twice (see web/reset-password.html).
+    /// For privacy it doesn't say whether the email has an account.
+    func sendPasswordReset(email: String) async throws {
+        let email = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard email.contains("@"), email.contains(".") else { throw AccountError.invalidEmail }
+        #if canImport(FirebaseAuth)
+        do {
+            try await Auth.auth().sendPasswordReset(withEmail: email)
+        } catch {
+            let mapped = AccountError.from(error)
+            // Don't reveal whether an account exists
+            if case .wrongDetails = mapped { return }
+            throw mapped
+        }
+        #else
+        throw AccountError.needsCloud
         #endif
     }
 

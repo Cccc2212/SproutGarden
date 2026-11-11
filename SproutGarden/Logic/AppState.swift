@@ -119,7 +119,11 @@ final class AppState {
         let user = data.user
         resetAll()
         updateProfile(name: user.name, buddy: user.buddyKind, colour: user.colour)
+        resetCount += 1
     }
+
+    /// Goes up each time the garden is reset, so screens can clear what's typed in them.
+    var resetCount = 0
 
     // MARK: - Check-ins
 
@@ -174,10 +178,15 @@ final class AppState {
 
     // MARK: - Reflections
 
+    /// Saves today's reflection. The mood also sets today's sky, the same as a check-in.
     @discardableResult
-    func reflect(on challenge: Challenge?, feel: Feel, helped: Helped, again: Again, note: String = "") -> Reflection {
+    func reflect(on challenge: Challenge?, mood: Mood, helped: Helped, again: Again, note: String = "") -> Reflection {
         var saved: Reflection?
-        update { saved = ReflectionLogic.save(challengeId: challenge?.id, feel: feel, helped: helped, again: again, note: note, in: &$0) }
+        update {
+            saved = ReflectionLogic.save(challengeId: challenge?.id, mood: mood, helped: helped, again: again, note: note, in: &$0)
+            let factors = CheckInLogic.checkIn(on: Date(), in: $0)?.factors ?? []
+            _ = CheckInLogic.save(mood: mood, factors: factors, in: &$0)
+        }
         return saved!
     }
 

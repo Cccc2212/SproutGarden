@@ -12,7 +12,7 @@ struct ReflectionQuestionsView: View {
     /// Called after saving. If set, the screen that opened this closes too.
     var onSaved: (() -> Void)? = nil
 
-    @State private var feel: Feel?
+    @State private var mood: Mood?
     @State private var helped: Helped?
     @State private var again: Again?
     @State private var note = ""
@@ -20,8 +20,6 @@ struct ReflectionQuestionsView: View {
     @State private var saving = false
     @State private var loaded = false
     @FocusState private var noteFocused: Bool
-
-    private let feelColumns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
 
     var body: some View {
         NavigationStack {
@@ -47,51 +45,31 @@ struct ReflectionQuestionsView: View {
                     }
 
                     question(1, "How do you feel now?") {
-                        LazyVGrid(columns: feelColumns, spacing: 10) {
-                            ForEach(Feel.allCases, id: \.self) { option in
-                                Button {
-                                    pickFeel(option)
-                                } label: {
-                                    VStack(spacing: 6) {
-                                        MoodFace(feel: option, size: 40)
-                                        Text(ReflectionLogic.label(for: option))
-                                            .font(.sprout(13, .heavy))
-                                            .foregroundStyle(Color.sproutInk)
-                                    }
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 10)
-                                    .background(feel == option ? Color.sproutGreenSoft : Color.sproutCream, in: RoundedRectangle(cornerRadius: 16))
-                                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(feel == option ? Color.sproutGreen : Color.clear, lineWidth: 2))
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityAddTraits(feel == option ? .isSelected : [])
-                            }
-                        }
+                        MoodPicker(selection: $mood) { pickMood($0) }
                     }
 
-                    // Each question opens after the one before is answered
-                    // Questions 2-4 change with the feeling picked above
-                    if let feel {
-                    question(2, ReflectionPrompts.helpedQuestion(for: feel)) {
-                        chips(ReflectionPrompts.helpedOptions(for: feel), selection: helped,
-                              label: { ReflectionPrompts.helpedLabel($0, for: feel) }) { helped = $0 }
+                    // Questions 2-4 change with the mood picked above
+                    if let mood {
+                    question(2, ReflectionPrompts.helpedQuestion(for: mood)) {
+                        chips(ReflectionPrompts.helpedOptions(for: mood), selection: helped,
+                              label: { ReflectionPrompts.helpedLabel($0, for: mood) }) { helped = $0 }
                     }
-                    .id("helped-\(feel)")
+                    .id("helped-\(mood)")
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
                     }
 
-                    if let feel, helped != nil {
-                    question(3, ReflectionPrompts.againQuestion(for: feel)) {
-                        chips(ReflectionPrompts.againOptions(for: feel), selection: again,
-                              label: { ReflectionPrompts.againLabel($0, for: feel) }) { again = $0 }
+                    if let mood, helped != nil {
+                    question(3, ReflectionPrompts.againQuestion(for: mood)) {
+                        chips(ReflectionPrompts.againOptions(for: mood), selection: again,
+                              label: { ReflectionPrompts.againLabel($0, for: mood) }) { again = $0 }
                     }
-                    .id("again-\(feel)")
+                    .id("again-\(mood)")
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
                     }
 
-                    if let feel, again != nil {
-                    question(4, ReflectionPrompts.notePrompt(for: feel) + " (optional)") {
-                        TagChips(tags: ReflectionPrompts.tags(for: feel), note: $note)
+                    if let mood, again != nil {
+                    question(4, ReflectionPrompts.notePrompt(for: mood) + " (optional)") {
+                        TagChips(tags: ReflectionPrompts.tags(for: mood), note: $note)
                         TextEditor(text: $note)
                             .font(.sprout(15, .semibold))
                             .focused($noteFocused)
@@ -134,11 +112,10 @@ struct ReflectionQuestionsView: View {
                     }
                 }
                 .padding(20)
-                .animation(.easeInOut(duration: 0.3), value: feel)
+                .animation(.easeInOut(duration: 0.3), value: mood)
                 .animation(.easeInOut(duration: 0.3), value: helped)
                 .animation(.easeInOut(duration: 0.3), value: again)
             }
-            .sensoryFeedback(.selection, trigger: feel)
             .sensoryFeedback(.success, trigger: saved) { _, done in done }
             .scrollDismissesKeyboard(.interactively)
             .background(Color.sproutCream)
@@ -192,22 +169,21 @@ struct ReflectionQuestionsView: View {
         }
     }
 
-    /// Picking a new feeling clears answers that don't fit it any more.
-    private func pickFeel(_ option: Feel) {
-        feel = option
+    /// Picking a new mood clears answers that don't fit it any more.
+    private func pickMood(_ option: Mood) {
         if let current = helped, !ReflectionPrompts.helpedOptions(for: option).contains(current) { helped = nil }
         if let current = again, !ReflectionPrompts.againOptions(for: option).contains(current) { again = nil }
     }
 
     private func save() {
-        guard let feel, !saving else { return }
+        guard let mood, !saving else { return }
         noteFocused = false
         withAnimation { saving = true }
         Task {
             try? await Task.sleep(for: .seconds(0.7))
             appState.reflect(
                 on: challenge,
-                feel: feel,
+                mood: mood,
                 helped: helped ?? .notSure,
                 again: again ?? .maybe,
                 note: note
@@ -231,7 +207,7 @@ struct ReflectionQuestionsView: View {
         guard !loaded else { return }
         loaded = true
         if let today = appState.todaysReflection {
-            feel = today.feel
+            mood = today.displayMood
             helped = today.helped
             again = today.again
             note = today.note
