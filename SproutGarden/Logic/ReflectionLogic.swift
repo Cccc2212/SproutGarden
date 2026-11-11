@@ -8,7 +8,7 @@ enum ReflectionLogic {
     @discardableResult
     static func save(
         challengeId: UUID?,
-        feel: Feel,
+        mood: Mood,
         helped: Helped,
         again: Again,
         note: String = "",
@@ -18,7 +18,8 @@ enum ReflectionLogic {
         let cleanNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
 
         if let index = data.reflections.lastIndex(where: { SproutDate.isSameDay($0.date, date) }) {
-            data.reflections[index].feel = feel
+            data.reflections[index].mood = mood
+            data.reflections[index].feel = feel(for: mood)
             data.reflections[index].helped = helped
             data.reflections[index].again = again
             data.reflections[index].note = cleanNote
@@ -33,10 +34,11 @@ enum ReflectionLogic {
             challengeId: challengeId,
             userId: data.user.id,
             date: date,
-            feel: feel,
+            feel: feel(for: mood),
             helped: helped,
             again: again,
-            note: cleanNote
+            note: cleanNote,
+            mood: mood
         )
         data.reflections.append(reflection)
         return reflection
@@ -82,6 +84,30 @@ enum ReflectionLogic {
         case .yes: return "Yes"
         case .maybe: return "Maybe"
         case .no: return "No"
+        }
+    }
+
+    /// Older Feel value kept in sync, for anything that still reads it.
+    static func feel(for mood: Mood) -> Feel {
+        switch mood {
+        case .happy: return .happy
+        case .calm: return .calm
+        case .okay: return .okay
+        case .tired: return .tired
+        case .stressed, .down: return .notSure
+        }
+    }
+}
+
+extension Reflection {
+    /// The mood to show. Reflections saved before moods were added fall back to their feel.
+    var displayMood: Mood {
+        if let mood { return mood }
+        switch feel {
+        case .happy, .energised: return .happy
+        case .calm: return .calm
+        case .okay, .notSure: return .okay
+        case .tired: return .tired
         }
     }
 }

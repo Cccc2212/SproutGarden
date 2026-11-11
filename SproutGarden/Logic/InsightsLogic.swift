@@ -17,8 +17,8 @@ enum InsightsLogic {
         SproutDate.lastDays(7, endingOn: end).map { day in
             DayMood(
                 date: day,
-                mood: CheckInLogic.checkIn(on: day, in: data)?.mood,
-                feel: latestReflection(on: day, in: data)?.feel
+                mood: latestReflection(on: day, in: data)?.displayMood ?? CheckInLogic.checkIn(on: day, in: data)?.mood,
+                feel: nil
             )
         }
     }

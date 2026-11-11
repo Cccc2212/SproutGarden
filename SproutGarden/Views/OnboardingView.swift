@@ -108,11 +108,13 @@ private struct AccountFormStep: View {
     @State private var name = ""
     @State private var email = ""
     @State private var password = ""
+    @State private var confirmPassword = ""
+    @State private var showForgot = false
     @State private var error: String?
     @State private var working = false
     @FocusState private var focus: Field?
 
-    private enum Field { case name, email, password }
+    private enum Field { case name, email, password, confirm }
 
     var body: some View {
         ScrollView {
@@ -148,9 +150,32 @@ private struct AccountFormStep: View {
                     SecureField(isSignUp ? "Password (6+ characters)" : "Password", text: $password)
                         .textContentType(isSignUp ? .newPassword : .password)
                         .focused($focus, equals: .password)
-                        .submitLabel(.go)
-                        .onSubmit(submit)
+                        .submitLabel(isSignUp ? .next : .go)
+                        .onSubmit { if isSignUp { focus = .confirm } else { submit() } }
                         .modifier(FieldStyle())
+
+                    if isSignUp {
+                        SecureField("Type the password again", text: $confirmPassword)
+                            .textContentType(.newPassword)
+                            .focused($focus, equals: .confirm)
+                            .submitLabel(.go)
+                            .onSubmit(submit)
+                            .modifier(FieldStyle())
+
+                        if !confirmPassword.isEmpty {
+                            let match = confirmPassword == password
+                            Label(match ? "Passwords match" : "Passwords don’t match yet",
+                                  systemImage: match ? "checkmark.circle.fill" : "xmark.circle")
+                                .font(.sprout(13, .bold))
+                                .foregroundStyle(match ? Color.sproutGreen : Color.red.opacity(0.8))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    } else {
+                        Button("Forgot password?") { showForgot = true }
+                            .font(.sprout(14, .bold))
+                            .foregroundStyle(Color.sproutGreenDark)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
                 }
 
                 if let error {
@@ -206,6 +231,11 @@ private struct AccountFormStep: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .sensoryFeedback(.error, trigger: error) { _, new in new != nil }
+        .sheet(isPresented: $showForgot) {
+            ForgotPasswordView(email: email)
+                .environment(account)
+                .presentationDetents([.medium])
+        }
         .onAppear { focus = isSignUp ? .name : .email }
     }
 
@@ -225,7 +255,7 @@ private struct AccountFormStep: View {
         Task {
             do {
                 if isSignUp {
-                    try await account.signUp(name: name, email: email, password: password)
+                    try await account.signUp(name: name, email: email, password: password, confirmPassword: confirmPassword)
                     working = false
                     onSignedUp()
                 } else {
@@ -241,7 +271,83 @@ private struct AccountFormStep: View {
     }
 }
 
-private struct FieldStyle: ViewModifier {
+// MARK: Forgot password
+
+/// Sends a reset link by email. Also opened from Profile → Change password.
+struct ForgotPasswordView: View {
+    @Environment(AccountService.self) private var account
+    @Environment(\.dismiss) private var dismiss
+
+    @State var email: String
+    @State private var sending = false
+    @State private var sent = false
+    @State private var error: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(sent ? "Check your email" : "Reset your password")
+                .font(.sprout(24, .heavy))
+                .foregroundStyle(Color.sproutGreenDark)
+
+            if sent {
+                Text("If there’s a Sprout account for \(email), we’ve sent a link. Open it, type a new password twice, then log in here. Check your spam folder if you can’t see it.")
+                    .font(.sprout(15, .semibold))
+                    .foregroundStyle(Color.sproutMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                PillButton(title: "Done", fullWidth: true) { dismiss() }
+            } else {
+                Text("We’ll email you a link to set a new password.")
+                    .font(.sprout(15, .semibold))
+                    .foregroundStyle(Color.sproutMuted)
+                TextField("Email", text: $email)
+                    .textContentType(.emailAddress)
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .modifier(FieldStyle())
+                if let error {
+                    Label(error, systemImage: "exclamationmark.circle")
+                        .font(.sprout(13, .semibold))
+                        .foregroundStyle(Color.red.opacity(0.85))
+                }
+                Button(action: send) {
+                    HStack(spacing: 8) {
+                        if sending { ProgressView().tint(.white) }
+                        Text(sending ? "Sending…" : "Send reset link")
+                    }
+                    .font(.sprout(16, .heavy))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .foregroundStyle(.white)
+                    .background(Color.sproutGreen, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .disabled(sending)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(24)
+        .background(Color.sproutCream.ignoresSafeArea())
+        .sensoryFeedback(.success, trigger: sent) { _, done in done }
+    }
+
+    private func send() {
+        error = nil
+        sending = true
+        Task {
+            do {
+                try await account.sendPasswordReset(email: email)
+                sending = false
+                withAnimation { sent = true }
+            } catch {
+                sending = false
+                self.error = AccountError.from(error).errorDescription
+            }
+        }
+    }
+}
+
+struct FieldStyle: ViewModifier {
     func body(content: Content) -> some View {
         content
             .font(.sprout(16, .semibold))

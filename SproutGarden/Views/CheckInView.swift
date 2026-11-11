@@ -12,7 +12,6 @@ struct CheckInView: View {
     @State private var saved: CheckIn?
     @State private var saving = false
 
-    private let moodColumns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
     private let factorColumns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 2)
 
     var body: some View {
@@ -78,10 +77,9 @@ struct CheckInView: View {
                         .font(.sprout(17, .heavy))
                         .foregroundStyle(Color.sproutInk)
 
-                    LazyVGrid(columns: moodColumns, spacing: 10) {
-                        ForEach(Mood.allCases, id: \.self) { mood in
-                            moodTile(mood)
-                        }
+                    MoodPicker(selection: $selectedMood) { mood in
+                        // Drop factors that don't fit the new mood
+                        selectedFactors = selectedFactors.filter { factors(for: mood).contains($0) }
                     }
 
                 }
@@ -119,7 +117,6 @@ struct CheckInView: View {
             .padding(18)
             .animation(.easeInOut(duration: 0.3), value: selectedMood)
         }
-        .sensoryFeedback(.selection, trigger: selectedMood)
         .background(Color.sproutCream)
         .safeAreaInset(edge: .top, spacing: 0) {
             HStack {
@@ -145,38 +142,6 @@ struct CheckInView: View {
             .padding(.vertical, 8)
             .background(Color.sproutCream.ignoresSafeArea(edges: .top))
         }
-    }
-
-    private func moodTile(_ mood: Mood) -> some View {
-        let isOn = selectedMood == mood
-        return Button {
-            selectedMood = mood
-            // Drop factors that don't fit the new mood
-            selectedFactors = selectedFactors.filter { factors(for: mood).contains($0) }
-        } label: {
-            VStack(spacing: 6) {
-                MoodFace(mood: mood, size: 44)
-                Text(CheckInLogic.label(for: mood))
-                    .font(.sprout(14, .heavy))
-                    .foregroundStyle(Color.sproutInk)
-                Text(subtitle(for: mood))
-                    .font(.sprout(11, .semibold))
-                    .foregroundStyle(Color.sproutMuted)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.vertical, 12)
-            .padding(.horizontal, 6)
-            .frame(maxWidth: .infinity, minHeight: 124, alignment: .top)
-            .background(isOn ? Color.sproutGreenSoft : Color.sproutCream, in: RoundedRectangle(cornerRadius: 18))
-            .overlay(
-                RoundedRectangle(cornerRadius: 18)
-                    .stroke(isOn ? Color.sproutGreen : Color.clear, lineWidth: 2)
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private func factorTile(_ factor: Factor) -> some View {
@@ -205,17 +170,6 @@ struct CheckInView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isOn ? .isSelected : [])
-    }
-
-    private func subtitle(for mood: Mood) -> String {
-        switch mood {
-        case .happy: return "Light and energised"
-        case .calm: return "Steady and settled"
-        case .okay: return "Getting through"
-        case .stressed: return "Too much on"
-        case .tired: return "Low energy"
-        case .down: return "Heavy or flat"
-        }
     }
 
     private func save() {

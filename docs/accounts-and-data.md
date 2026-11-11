@@ -41,3 +41,18 @@ Don't add the packages without the plist: the app will crash on launch.
 - The bell screen shows today's reminders that have already gone off.
 - To add one, add a line to `Reminders.all`, e.g.
   `Reminder(id: "walk", hour: 17, minute: 0, title: "Quick walk{name}?", body: "Ten minutes outside.", icon: "figure.walk", tree: .physical)`
+
+# Passwords
+- Sign up asks for the password twice and checks they match before creating the account.
+- **Forgot password?** (log-in screen) and **Change password** (Profile) send a reset email
+  with `Auth.auth().sendPasswordReset(withEmail:)`.
+- The email link opens `web/reset-password.html`: the user types the new password twice,
+  it checks they match (6+ characters), then saves it with Firebase.
+- Until that page is published, Firebase's own simple reset page is used (one password box).
+
+## Publish the reset page (Firebase Hosting, free)
+1. Install Node from nodejs.org (LTS), then in Terminal: `cd` into the repo folder.
+2. `npx firebase-tools login`
+3. `npx firebase-tools deploy --only hosting`  → it prints `https://sprout-39c99.web.app`
+4. Firebase console → Authentication → Templates → Password reset → ✏️ edit →
+   **Customize action URL** → `https://sprout-39c99.web.app/reset-password.html` → Save.

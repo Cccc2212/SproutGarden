@@ -80,8 +80,8 @@ struct MonthMoodCalendar: View {
                 ForEach(Array(days.enumerated()), id: \.offset) { _, day in
                     if let day {
                         VStack(spacing: 2) {
-                            if let feel = appState.latestReflection(on: day)?.feel {
-                                MoodFace(feel: feel, size: 28)
+                            if let mood = appState.latestReflection(on: day)?.displayMood {
+                                MoodFace(mood: mood, size: 28)
                             } else if let mood = moods[calendar.startOfDay(for: day)] {
                                 MoodFace(mood: mood, size: 28)
                             } else {

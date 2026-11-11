@@ -9,4 +9,6 @@ struct Reflection: Identifiable, Codable {
 	var helped: Helped
 	var again: Again
 	var note: String = ""
+	/// The mood picked (same six as the check-in). Older reflections only have `feel`.
+	var mood: Mood? = nil
 }
